@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { COLORS, clamp01, dbToMeterNorm } from '../utils/ottPlugin';
+import { COLORS, clamp01, dbToMeterNorm, getBandThresholdsDb } from '../utils/ottPlugin';
 
 const METER_X = 108;
 const METER_W = 368;
@@ -40,10 +40,8 @@ export default function BandMeter({
     cbRef.current = { onThreshChange, onToggleUpwd, onToggleDnwd, onStatusHover };
   }, [onThreshChange, onToggleUpwd, onToggleDnwd, onStatusHover]);
 
-  // Map Thresh (0..1 => 0%..200%, default 0.5 => 100%) around band base dB thresholds
-  const offsetDb = (thresh - 0.5) * 28;
-  const upDb = band.baseUpDb + offsetDb * 0.65;
-  const dnDb = band.baseDnDb + offsetDb;
+  // Shift both thresholds equally around band base dB offsets so the center block stays a fixed width.
+  const { upDb, dnDb } = getBandThresholdsDb(band, thresh);
   const txUp = dbToMeterNorm(upDb) * METER_W;
   const txDn = Math.max(txUp, dbToMeterNorm(dnDb) * METER_W);
 
@@ -55,7 +53,8 @@ export default function BandMeter({
         dragRef.current.moved = true;
       }
       if (dragRef.current.moved) {
-        const scale = e.shiftKey ? 600 : 220;
+        // 48 dB span over [-80..0] dB corresponds to METER_W * (48 / 80) = 220.8px for 1:1 block tracking.
+        const scale = e.shiftKey ? 600 : 220.8;
         const next = clamp01(dragRef.current.startThresh + dx / scale);
         cbRef.current.onThreshChange(next);
       }
@@ -70,7 +69,9 @@ export default function BandMeter({
         if (zone === 'up') cbRef.current.onToggleUpwd();
         else if (zone === 'dn') cbRef.current.onToggleDnwd();
       }
-      cbRef.current.onStatusHover?.(moved ? 'idle' : zone === 'up' ? 'bypUp' : 'bypDn');
+      cbRef.current.onStatusHover?.(
+        moved ? 'idle' : zone === 'up' ? 'bypUp' : zone === 'dn' ? 'bypDn' : 'enter',
+      );
     };
 
     window.addEventListener('pointermove', handleMove);
@@ -88,7 +89,7 @@ export default function BandMeter({
     e.preventDefault();
     const rect = containerRef.current.getBoundingClientRect();
     const localX = ((e.clientX - rect.left) / rect.width) * METER_W;
-    const zone = localX < (txUp + txDn) * 0.5 ? 'up' : 'dn';
+    const zone = localX < txUp ? 'up' : localX > txDn ? 'dn' : 'center';
     dragRef.current = {
       active: true,
       moved: false,

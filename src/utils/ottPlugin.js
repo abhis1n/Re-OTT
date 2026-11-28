@@ -86,7 +86,7 @@ export const BANDS = [
     meterY: 492,
     knobY: 478,
     baseUpDb: -41.8,
-    baseDnDb: -30.5,
+    baseDnDb: -30.2,
   },
   {
     key: 'L',
@@ -123,6 +123,18 @@ export function dbToMeterNorm(db) {
   if (db < -80) return 0;
   if (db > 0) return 1;
   return 1 - db * -0.0125;
+}
+
+/**
+ * Shifts both upward and downward band thresholds equally in dB so the
+ * center inactive gap maintains a fixed span and pixel width.
+ */
+export function getBandThresholdsDb(band, thresh) {
+  const offsetDb = (clamp01(thresh) - 0.5) * 48;
+  return {
+    upDb: band.baseUpDb + offsetDb,
+    dnDb: band.baseDnDb + offsetDb,
+  };
 }
 
 /**

@@ -16,6 +16,7 @@ import {
   SCALE_PRESETS,
   formatParamValue,
   formatStatusText,
+  getBandThresholdsDb,
 } from './utils/ottPlugin';
 import './App.css';
 
@@ -128,9 +129,7 @@ export default function App() {
     const pulse = Math.sin(meterTick * speed + idx * 1.45) * 4.5 + Math.cos(meterTick * speed * 0.57 + idx) * 2.5;
     const baseIn = [-16, -21, -13][idx];
     const inDb = Math.max(-78, Math.min(-0.5, baseIn + pulse + inGainOffset));
-    const offsetDb = (params[band.threshKey] - 0.5) * 28;
-    const upDb = band.baseUpDb + offsetDb * 0.65;
-    const dnDb = band.baseDnDb + offsetDb;
+    const { upDb, dnDb } = getBandThresholdsDb(band, params[band.threshKey]);
     let rawGr = 0;
     if (inDb > dnDb && !params[band.bypDnKey]) {
       rawGr = -(inDb - dnDb) * (0.45 * params.dnwdStrgth * 2);
