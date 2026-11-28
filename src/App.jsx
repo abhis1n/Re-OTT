@@ -24,7 +24,7 @@ const IDLE_TITLE = 'MULTIBAND UP/DOWN COMPRESSOR';
 
 export default function App() {
   const [params, setParams] = useState(INITIAL_PARAMS);
-  const [scale, setScale] = useState(1.0);
+  const [scale, setScale] = useState(0.95);
   const [scaleMenuOpen, setScaleMenuOpen] = useState(false);
   const [aboutCycle, setAboutCycle] = useState(0); // 0: title, 1: VERSION 1.37, 2: WWW.XFERRECORDS.COM
   const [hoveredStatus, setHoveredStatus] = useState(null);
@@ -33,7 +33,7 @@ export default function App() {
   const [meterTick, setMeterTick] = useState(0);
 
   const menuRef = useRef(null);
-  const resizeRef = useRef({ active: false, startX: 0, startY: 0, startScale: 1.0 });
+  const resizeRef = useRef({ active: false, startX: 0, startY: 0, startScale: 0.95 });
 
   // Gentle live signal animation matching OTT compressor feedback when signal demo is enabled
   useEffect(() => {
