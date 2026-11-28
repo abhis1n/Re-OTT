@@ -1,0 +1,30 @@
+@font-face {
+  font-family: 'Roboto Condensed OTT';
+  src: url('/assets/RobotoCondensed-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100vh;
+  width: 100%;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle at 50% 30%, #24282e 0%, #14161a 100%);
+  color: #e6e7e9;
+  font-family: 'Roboto Condensed OTT', 'Roboto Condensed', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}

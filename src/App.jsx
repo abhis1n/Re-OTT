@@ -1,0 +1,378 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import MainKnob from './components/MainKnob';
+import ScreenKnob from './components/ScreenKnob';
+import BandMeter from './components/BandMeter';
+import ParamDisplay from './components/ParamDisplay';
+import {
+  BANDS,
+  BASE_HEIGHT,
+  BASE_WIDTH,
+  COLORS,
+  INITIAL_PARAMS,
+  MAIN_KNOBS,
+  MAX_SCALE,
+  MIN_SCALE,
+  RECTS,
+  SCALE_PRESETS,
+  formatParamValue,
+  formatStatusText,
+} from './utils/ottPlugin';
+import './App.css';
+
+const IDLE_TITLE = 'MULTIBAND UP/DOWN COMPRESSOR';
+
+export default function App() {
+  const [params, setParams] = useState(INITIAL_PARAMS);
+  const [scale, setScale] = useState(1.0);
+  const [scaleMenuOpen, setScaleMenuOpen] = useState(false);
+  const [aboutCycle, setAboutCycle] = useState(0); // 0: title, 1: VERSION 1.37, 2: WWW.XFERRECORDS.COM
+  const [hoveredStatus, setHoveredStatus] = useState(null);
+  const [activeResize, setActiveResize] = useState(false);
+  const [signalDemo, setSignalDemo] = useState(true);
+  const [meterTick, setMeterTick] = useState(0);
+
+  const menuRef = useRef(null);
+  const resizeRef = useRef({ active: false, startX: 0, startY: 0, startScale: 1.0 });
+
+  // Gentle live signal animation matching OTT compressor feedback when signal demo is enabled
+  useEffect(() => {
+    if (!signalDemo) return;
+    let raf;
+    let start = performance.now();
+    const loop = (now) => {
+      setMeterTick((now - start) / 1000);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [signalDemo]);
+
+  // Close Scale menu on outside click
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setScaleMenuOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', handleOutside);
+    return () => window.removeEventListener('pointerdown', handleOutside);
+  }, []);
+
+  // Bottom-right ResizeView drag behavior (matches 0x1801a9f50 & AboutView::draw 0x1801a9340)
+  useEffect(() => {
+    const handleMove = (e) => {
+      if (!resizeRef.current.active) return;
+      const dx = e.clientX - resizeRef.current.startX;
+      const dy = e.clientY - resizeRef.current.startY;
+      const candScale = Math.max(
+        MIN_SCALE,
+        Math.min(
+          MAX_SCALE,
+          Math.max(
+            resizeRef.current.startScale + dx / BASE_WIDTH,
+            resizeRef.current.startScale + dy / BASE_HEIGHT
+          )
+        )
+      );
+      setScale(candScale);
+    };
+
+    const handleUp = () => {
+      if (!resizeRef.current.active) return;
+      resizeRef.current.active = false;
+      setActiveResize(false);
+      document.body.style.cursor = '';
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+    };
+  }, []);
+
+  const updateParam = (key, value, label) => {
+    setParams((prev) => ({ ...prev, [key]: value }));
+    if (label) {
+      setHoveredStatus(formatStatusText(label, key, value));
+    }
+  };
+
+  const makeHoverHandler = (key, label) => (mode) => {
+    if (mode === 'enter' || mode === 'drag') {
+      setHoveredStatus(formatStatusText(label, key, params[key]));
+    } else if (mode === 'leave' || mode === 'idle') {
+      setHoveredStatus(null);
+    }
+  };
+
+  const handleAboutLogoClick = () => {
+    setAboutCycle((prev) => (prev + 1) % 3);
+    setHoveredStatus(null);
+  };
+
+  const titleText = useMemo(() => {
+    if (hoveredStatus) return hoveredStatus;
+    if (aboutCycle === 1) return 'VERSION 1.37';
+    if (aboutCycle === 2) return 'WWW.XFERRECORDS.COM';
+    return IDLE_TITLE;
+  }, [hoveredStatus, aboutCycle]);
+
+  const computeBandSignal = (band, idx) => {
+    if (!signalDemo) return { inDb: -90, grDb: 0 };
+    const inGainOffset = (params.inGain - 0.5) * 20;
+    const speed = 1.6 + (1 - params.time) * 2.2;
+    const pulse = Math.sin(meterTick * speed + idx * 1.45) * 4.5 + Math.cos(meterTick * speed * 0.57 + idx) * 2.5;
+    const baseIn = [-16, -21, -13][idx];
+    const inDb = Math.max(-78, Math.min(-0.5, baseIn + pulse + inGainOffset));
+    const offsetDb = (params[band.threshKey] - 0.5) * 28;
+    const upDb = band.baseUpDb + offsetDb * 0.65;
+    const dnDb = band.baseDnDb + offsetDb;
+    let rawGr = 0;
+    if (inDb > dnDb && !params[band.bypDnKey]) {
+      rawGr = -(inDb - dnDb) * (0.45 * params.dnwdStrgth * 2);
+    } else if (inDb < upDb && !params[band.bypUpKey]) {
+      rawGr = (upDb - inDb) * (0.35 * params.upwdStrgth * 2);
+    }
+    return { inDb, grDb: rawGr * params.depth };
+  };
+
+  const scaledW = Math.round(BASE_WIDTH * scale);
+  const scaledH = Math.round(BASE_HEIGHT * scale);
+
+  return (
+    <div className="ott-host-shell">
+      <div className="ott-plugin-frame" style={{ width: scaledW, height: scaledH }}>
+        <div
+          className="ott-stage"
+          style={{
+            width: BASE_WIDTH,
+            height: BASE_HEIGHT,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+          }}
+        >
+          {/* Base skin bitmap resource 128 (620x880) */}
+          <img
+            src="/assets/background.png"
+            alt="Xfer OTT"
+            className="ott-background"
+            width={BASE_WIDTH}
+            height={BASE_HEIGHT}
+            draggable={false}
+          />
+
+          {/* Magnifier COptionMenu hitbox (tag 0x23: CRect 0,0,64,64) */}
+          <div ref={menuRef} className="ott-scale-menu-anchor" style={{ left: RECTS.magnifier.left, top: RECTS.magnifier.top }}>
+            <button
+              type="button"
+              className="ott-hitbox ott-magnifier-btn"
+              style={{ width: RECTS.magnifier.width, height: RECTS.magnifier.height }}
+              title="UI Scale Menu (50% - 200%)"
+              aria-label="Open UI Scale menu"
+              onClick={() => setScaleMenuOpen((v) => !v)}
+            />
+            {scaleMenuOpen && (
+              <div className="ott-scale-dropdown" role="menu">
+                {SCALE_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={Math.abs(scale - preset) < 0.01}
+                    className={`ott-scale-item ${Math.abs(scale - preset) < 0.01 ? 'active' : ''}`}
+                    onClick={() => {
+                      setScale(preset);
+                      setScaleMenuOpen(false);
+                    }}
+                  >
+                    {Math.round(preset * 100)}%
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* OTT Logo CKickButton (tag 0x17: 50,0,428,119) + Title CParamDisplay (50,96,428,119) */}
+          <button
+            type="button"
+            className="ott-hitbox"
+            style={{
+              left: RECTS.logoClick.left,
+              top: RECTS.logoClick.top,
+              width: RECTS.logoClick.width,
+              height: RECTS.logoClick.height,
+            }}
+            title="Click to cycle title / version / website"
+            aria-label="Cycle OTT title info"
+            onClick={handleAboutLogoClick}
+          />
+          <ParamDisplay
+            left={RECTS.titleBar.left}
+            top={RECTS.titleBar.top}
+            width={RECTS.titleBar.width}
+            height={RECTS.titleBar.height}
+            text={titleText}
+            color={COLORS.titleText}
+            align="left"
+            fontSize={18.5}
+            className="ott-title-readout"
+          />
+
+          {/* Xfer Records COnOffButton URL link (tag 0x18: 446,38,578,125) */}
+          <a
+            href="https://www.xferrecords.com/"
+            target="_blank"
+            rel="noreferrer"
+            className="ott-hitbox ott-xfer-link"
+            style={{
+              left: RECTS.xferLink.left,
+              top: RECTS.xferLink.top,
+              width: RECTS.xferLink.width,
+              height: RECTS.xferLink.height,
+            }}
+            title="https://www.xferrecords.com/"
+            aria-label="Visit Xfer Records"
+          />
+
+          {/* 6 Main Knobs (CCustomOTTMainKnob) + 6 Value Pill Readouts (#C9D9E4FF) */}
+          {MAIN_KNOBS.map((knob) => (
+            <div key={knob.id}>
+              <MainKnob
+                x={knob.x}
+                y={knob.y}
+                label={knob.name}
+                value={params[knob.id]}
+                defaultValue={INITIAL_PARAMS[knob.id]}
+                onChange={(v) => updateParam(knob.id, v, knob.name)}
+                onStatusHover={makeHoverHandler(knob.id, knob.name)}
+              />
+              <ParamDisplay
+                left={knob.dispX}
+                top={knob.dispY}
+                width={80}
+                height={24}
+                text={formatParamValue(knob.id, params[knob.id], true)}
+                color={COLORS.mainValueText}
+                fontSize={19}
+              />
+            </div>
+          ))}
+
+          {/* 3 Multiband Rows (L / M / H): Gain Readout + Horizontal MyVUMeter + ScreenKnob */}
+          {BANDS.map((band, idx) => {
+            const { inDb, grDb } = computeBandSignal(band, idx);
+            return (
+              <div key={band.key}>
+                <ParamDisplay
+                  left={16}
+                  top={band.meterY}
+                  width={60}
+                  height={52}
+                  text={formatParamValue(band.gainKey, params[band.gainKey], false)}
+                  color={COLORS.bandGainText}
+                  fontSize={19}
+                />
+                <BandMeter
+                  band={band}
+                  thresh={params[band.threshKey]}
+                  bypUpwd={params[band.bypUpKey]}
+                  bypDnwd={params[band.bypDnKey]}
+                  inputDb={inDb}
+                  grDb={grDb}
+                  onThreshChange={(v) => updateParam(band.threshKey, v, band.threshName)}
+                  onToggleUpwd={() => {
+                    const next = !params[band.bypUpKey];
+                    setParams((prev) => ({ ...prev, [band.bypUpKey]: next }));
+                    setHoveredStatus(formatStatusText(band.bypUpName, band.bypUpKey, next));
+                  }}
+                  onToggleDnwd={() => {
+                    const next = !params[band.bypDnKey];
+                    setParams((prev) => ({ ...prev, [band.bypDnKey]: next }));
+                    setHoveredStatus(formatStatusText(band.bypDnName, band.bypDnKey, next));
+                  }}
+                  onStatusHover={(mode) => {
+                    if (mode === 'enter' || mode === 'drag') {
+                      setHoveredStatus(formatStatusText(band.threshName, band.threshKey, params[band.threshKey]));
+                    } else if (mode === 'bypUp') {
+                      setHoveredStatus(formatStatusText(band.bypUpName, band.bypUpKey, !params[band.bypUpKey]));
+                    } else if (mode === 'bypDn') {
+                      setHoveredStatus(formatStatusText(band.bypDnName, band.bypDnKey, !params[band.bypDnKey]));
+                    } else {
+                      setHoveredStatus(null);
+                    }
+                  }}
+                />
+                <ScreenKnob
+                  x={494}
+                  y={band.knobY}
+                  label={band.gainName}
+                  value={params[band.gainKey]}
+                  defaultValue={0.5}
+                  onChange={(v) => updateParam(band.gainKey, v, band.gainName)}
+                  onStatusHover={makeHoverHandler(band.gainKey, band.gainName)}
+                />
+              </div>
+            );
+          })}
+
+          {/* Bottom-right ResizeView grip (tag 0x22: 552,812,616,876) */}
+          <div
+            className="ott-hitbox ott-resize-grip"
+            style={{
+              left: RECTS.resizeGrip.left,
+              top: RECTS.resizeGrip.top,
+              width: RECTS.resizeGrip.width,
+              height: RECTS.resizeGrip.height,
+            }}
+            title="Drag to resize plugin UI (50% - 200%)"
+            onPointerDown={(e) => {
+              if (e.button !== 0) return;
+              e.preventDefault();
+              resizeRef.current = {
+                active: true,
+                startX: e.clientX,
+                startY: e.clientY,
+                startScale: scale,
+              };
+              setActiveResize(true);
+              document.body.style.cursor = 'nwse-resize';
+            }}
+          />
+
+          {/* AboutView::draw (0x1801a9340) scale indicator overlay while drag-resizing */}
+          {activeResize && (
+            <div className="ott-resize-badge">
+              <span>{`Scale to: ${(scale * 100).toFixed(1)}% (${scaledW}x${scaledH})`}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Subtle host toolbar outside the 620x880 plugin frame */}
+      <div className="ott-host-bar">
+        <button
+          type="button"
+          className={`ott-host-btn ${signalDemo ? 'is-on' : ''}`}
+          onClick={() => setSignalDemo((v) => !v)}
+        >
+          Signal Demo: {signalDemo ? 'ON' : 'OFF'}
+        </button>
+        <button
+          type="button"
+          className="ott-host-btn"
+          onClick={() => {
+            setParams(INITIAL_PARAMS);
+            setAboutCycle(0);
+            setHoveredStatus(null);
+          }}
+        >
+          Reset Defaults
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,171 @@
+.ott-host-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+}
+
+.ott-plugin-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  user-select: none;
+}
+
+.ott-stage {
+  position: relative;
+  user-select: none;
+}
+
+.ott-background {
+  display: block;
+  width: 620px;
+  height: 880px;
+  pointer-events: none;
+}
+
+.ott-control {
+  position: absolute;
+  user-select: none;
+  touch-action: none;
+}
+
+.ott-main-knob,
+.ott-screen-knob {
+  cursor: ns-resize;
+}
+
+.ott-band-meter {
+  cursor: pointer;
+}
+
+.ott-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ott-overlay-svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ott-param-display {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  font-family: 'Roboto Condensed OTT', 'Roboto Condensed', sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ott-hitbox {
+  position: absolute;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.ott-scale-menu-anchor {
+  position: absolute;
+  z-index: 30;
+}
+
+.ott-magnifier-btn {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.ott-scale-dropdown {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  min-width: 82px;
+  padding: 4px 0;
+  background: #23272c;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+  z-index: 40;
+}
+
+.ott-scale-item {
+  display: block;
+  width: 100%;
+  padding: 5px 12px;
+  background: transparent;
+  border: none;
+  color: #c9d9e4;
+  font-family: 'Roboto Condensed OTT', 'Roboto Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ott-scale-item:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+}
+
+.ott-scale-item.active {
+  color: #30bdff;
+}
+
+.ott-resize-grip {
+  cursor: nwse-resize;
+}
+
+.ott-resize-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 260px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #7f7f7f;
+  color: #30bdff;
+  font-family: 'Roboto Condensed OTT', 'Roboto Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  text-shadow: -2px -2px 0 #000000;
+  pointer-events: none;
+  z-index: 50;
+}
+
+.ott-host-bar {
+  display: flex;
+  gap: 10px;
+}
+
+.ott-host-btn {
+  padding: 5px 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #b7c2cb;
+  font-size: 12px;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.ott-host-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.ott-host-btn.is-on {
+  border-color: rgba(255, 222, 0, 0.45);
+  color: #ffde00;
+}
