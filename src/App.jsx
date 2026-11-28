@@ -271,7 +271,7 @@ export default function App() {
                   top={band.meterY}
                   width={60}
                   height={52}
-                  text={formatParamValue(band.gainKey, params[band.gainKey], false)}
+                  text="36.0"
                   color={COLORS.bandGainText}
                   fontSize={19}
                 />
