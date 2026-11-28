@@ -23,7 +23,7 @@ export default function ScreenKnob({
     onDragStateChange: (active) => onStatusHover?.(active ? 'drag' : 'idle'),
   });
 
-  // Outer arc from (v - 0.02) to (v + 0.02), centered on 135 deg + v * 270 deg
+  // Major counter-clockwise arc from (v - 0.02) around to (v + 0.02), cutting a notch at value
   const degStart = 45 - (1 - (value - 0.02)) * 270;
   const degEnd = 45 - (1 - (value + 0.02)) * 270;
   const radStart = (degStart * Math.PI) / 180;
@@ -48,7 +48,7 @@ export default function ScreenKnob({
   const pBx = ix - dyU * INNER_CHORD_HALF;
   const pBy = iy + dxU * INNER_CHORD_HALF;
 
-  const pathData = `M ${arc0x.toFixed(2)} ${arc0y.toFixed(2)} A ${RADIUS} ${RADIUS} 0 0 1 ${arc1x.toFixed(2)} ${arc1y.toFixed(2)} L ${pAx.toFixed(2)} ${pAy.toFixed(2)} L ${pBx.toFixed(2)} ${pBy.toFixed(2)} Z`;
+  const pathData = `M ${arc0x.toFixed(2)} ${arc0y.toFixed(2)} A ${RADIUS} ${RADIUS} 0 1 0 ${arc1x.toFixed(2)} ${arc1y.toFixed(2)} L ${pAx.toFixed(2)} ${pAy.toFixed(2)} L ${pBx.toFixed(2)} ${pBy.toFixed(2)} Z`;
 
   return (
     <div
