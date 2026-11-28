@@ -15,7 +15,6 @@ import {
   RECTS,
   SCALE_PRESETS,
   formatParamValue,
-  formatStatusText,
   getBandThresholdsDb,
 } from './utils/ottPlugin';
 import './App.css';
@@ -27,7 +26,6 @@ export default function App() {
   const [scale, setScale] = useState(0.95);
   const [scaleMenuOpen, setScaleMenuOpen] = useState(false);
   const [aboutCycle, setAboutCycle] = useState(0); // 0: title, 1: VERSION 1.37, 2: WWW.XFERRECORDS.COM
-  const [hoveredStatus, setHoveredStatus] = useState(null);
   const [activeResize, setActiveResize] = useState(false);
   const [signalDemo, setSignalDemo] = useState(true);
   const [meterTick, setMeterTick] = useState(0);
@@ -95,32 +93,25 @@ export default function App() {
     };
   }, []);
 
-  const updateParam = (key, value, label) => {
-    setParams((prev) => ({ ...prev, [key]: value }));
-    if (label) {
-      setHoveredStatus(formatStatusText(label, key, value));
-    }
-  };
+  useEffect(() => {
+    if (aboutCycle === 0) return;
+    const timer = setTimeout(() => setAboutCycle(0), 1000);
+    return () => clearTimeout(timer);
+  }, [aboutCycle]);
 
-  const makeHoverHandler = (key, label) => (mode) => {
-    if (mode === 'enter' || mode === 'drag') {
-      setHoveredStatus(formatStatusText(label, key, params[key]));
-    } else if (mode === 'leave' || mode === 'idle') {
-      setHoveredStatus(null);
-    }
+  const updateParam = (key, value) => {
+    setParams((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleAboutLogoClick = () => {
     setAboutCycle((prev) => (prev + 1) % 3);
-    setHoveredStatus(null);
   };
 
   const titleText = useMemo(() => {
-    if (hoveredStatus) return hoveredStatus;
     if (aboutCycle === 1) return 'VERSION 1.37';
     if (aboutCycle === 2) return 'WWW.XFERRECORDS.COM';
     return IDLE_TITLE;
-  }, [hoveredStatus, aboutCycle]);
+  }, [aboutCycle]);
 
   const computeBandSignal = (band, idx) => {
     if (!signalDemo) return { inDb: -90, grDb: 0 };
@@ -246,8 +237,7 @@ export default function App() {
                 label={knob.name}
                 value={params[knob.id]}
                 defaultValue={INITIAL_PARAMS[knob.id]}
-                onChange={(v) => updateParam(knob.id, v, knob.name)}
-                onStatusHover={makeHoverHandler(knob.id, knob.name)}
+                onChange={(v) => updateParam(knob.id, v)}
               />
               <ParamDisplay
                 left={knob.dispX}
@@ -282,27 +272,12 @@ export default function App() {
                   bypDnwd={params[band.bypDnKey]}
                   inputDb={inDb}
                   grDb={grDb}
-                  onThreshChange={(v) => updateParam(band.threshKey, v, band.threshName)}
+                  onThreshChange={(v) => updateParam(band.threshKey, v)}
                   onToggleUpwd={() => {
-                    const next = !params[band.bypUpKey];
-                    setParams((prev) => ({ ...prev, [band.bypUpKey]: next }));
-                    setHoveredStatus(formatStatusText(band.bypUpName, band.bypUpKey, next));
+                    setParams((prev) => ({ ...prev, [band.bypUpKey]: !prev[band.bypUpKey] }));
                   }}
                   onToggleDnwd={() => {
-                    const next = !params[band.bypDnKey];
-                    setParams((prev) => ({ ...prev, [band.bypDnKey]: next }));
-                    setHoveredStatus(formatStatusText(band.bypDnName, band.bypDnKey, next));
-                  }}
-                  onStatusHover={(mode) => {
-                    if (mode === 'enter' || mode === 'drag') {
-                      setHoveredStatus(formatStatusText(band.threshName, band.threshKey, params[band.threshKey]));
-                    } else if (mode === 'bypUp') {
-                      setHoveredStatus(formatStatusText(band.bypUpName, band.bypUpKey, !params[band.bypUpKey]));
-                    } else if (mode === 'bypDn') {
-                      setHoveredStatus(formatStatusText(band.bypDnName, band.bypDnKey, !params[band.bypDnKey]));
-                    } else {
-                      setHoveredStatus(null);
-                    }
+                    setParams((prev) => ({ ...prev, [band.bypDnKey]: !prev[band.bypDnKey] }));
                   }}
                 />
                 <ScreenKnob
@@ -311,8 +286,7 @@ export default function App() {
                   label={band.gainName}
                   value={params[band.gainKey]}
                   defaultValue={0.5}
-                  onChange={(v) => updateParam(band.gainKey, v, band.gainName)}
-                  onStatusHover={makeHoverHandler(band.gainKey, band.gainName)}
+                  onChange={(v) => updateParam(band.gainKey, v)}
                 />
               </div>
             );
