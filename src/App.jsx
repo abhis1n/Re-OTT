@@ -35,7 +35,8 @@ export default function App() {
   const [meterTick, setMeterTick] = useState(0);
   const [skins, setSkins] = useState({ background: null, knobRing: null, knob: null });
   const [colors, setColors] = useState(COLORS);
-  const [activeColorSection, setActiveColorSection] = useState(null);
+  const [activeColorSection, setActiveColorSection] = useState('mainKnob');
+  const [skinPanelOpen, setSkinPanelOpen] = useState(true);
 
   const menuRef = useRef(null);
   const resizeRef = useRef({ active: false, startX: 0, startY: 0, startScale: 0.95 });
@@ -464,14 +465,23 @@ export default function App() {
           >
             Reset Defaults
           </button>
+          <button
+            type="button"
+            className={`ott-host-btn ${skinPanelOpen ? 'is-on' : ''}`}
+            onClick={() => setSkinPanelOpen((v) => !v)}
+          >
+            Skin Assets: {skinPanelOpen ? 'OPEN' : 'HIDDEN'}
+          </button>
         </div>
       </div>
 
       <SkinPanel
+        open={skinPanelOpen}
         skins={skins}
         onUpload={handleSkinUpload}
         onReset={handleSkinReset}
         onResetAll={handleSkinResetAll}
+        onClose={() => setSkinPanelOpen(false)}
       />
     </div>
   );

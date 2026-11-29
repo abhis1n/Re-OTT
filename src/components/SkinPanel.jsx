@@ -131,7 +131,9 @@ function SkinSlotCard({ slot, customSkin, onUpload, onReset }) {
   );
 }
 
-export default function SkinPanel({ skins, onUpload, onReset, onResetAll }) {
+export default function SkinPanel({ open, skins, onUpload, onReset, onResetAll, onClose }) {
+  if (!open) return null;
+
   const hasCustom = SKIN_SLOTS.some((slot) => Boolean(skins[slot.key]));
 
   return (
@@ -141,11 +143,14 @@ export default function SkinPanel({ skins, onUpload, onReset, onResetAll }) {
           <h2 className="ott-skin-panel-title">SKIN ASSETS</h2>
           <p className="ott-skin-panel-sub">Upload PNGs or drop onto a slot</p>
         </div>
-        {hasCustom && (
-          <button type="button" className="ott-host-btn" onClick={onResetAll}>
-            Reset All
-          </button>
-        )}
+        <button
+          type="button"
+          className="ott-host-btn ott-panel-close-btn"
+          aria-label="Close skin assets panel"
+          onClick={onClose}
+        >
+          ×
+        </button>
       </div>
 
       <div className="ott-skin-list">
@@ -159,6 +164,14 @@ export default function SkinPanel({ skins, onUpload, onReset, onResetAll }) {
           />
         ))}
       </div>
+
+      {hasCustom && (
+        <div className="ott-color-footer">
+          <button type="button" className="ott-host-btn" onClick={onResetAll}>
+            Reset All Skins
+          </button>
+        </div>
+      )}
     </aside>
   );
 }
