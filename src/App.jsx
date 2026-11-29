@@ -5,6 +5,7 @@ import BandMeter from './components/BandMeter';
 import ParamDisplay from './components/ParamDisplay';
 import SkinPanel from './components/SkinPanel';
 import ColorPanel from './components/ColorPanel';
+import Vst3Bar from './components/Vst3Bar';
 import {
   BANDS,
   BASE_HEIGHT,
@@ -20,7 +21,8 @@ import {
   formatParamValue,
   getBandThresholdsDb,
 } from './utils/ottPlugin';
-import { hex8ToCss } from './utils/colorUtils';
+import { hex8ToCss, parseHex8 } from './utils/colorUtils';
+import { compileVst3Binary, inspectVst3Binary } from './utils/vst3Patcher';
 import './App.css';
 
 const IDLE_TITLE = 'MULTIBAND UP/DOWN COMPRESSOR';
@@ -37,15 +39,24 @@ export default function App() {
   const [colors, setColors] = useState(COLORS);
   const [activeColorSection, setActiveColorSection] = useState('mainKnob');
   const [skinPanelOpen, setSkinPanelOpen] = useState(true);
+  const [vst3Plugin, setVst3Plugin] = useState(null);
+  const [vst3Error, setVst3Error] = useState('');
+  const [vst3Status, setVst3Status] = useState('');
+  const [compiling, setCompiling] = useState(false);
 
   const menuRef = useRef(null);
   const resizeRef = useRef({ active: false, startX: 0, startY: 0, startScale: 0.95 });
   const skinsRef = useRef({ background: null, knobRing: null, knob: null });
+  const vst3SpritesRef = useRef({});
 
   useEffect(() => {
     const activeSkins = skinsRef.current;
+    const activeVst3Sprites = vst3SpritesRef.current;
     return () => {
       Object.values(activeSkins).forEach((entry) => {
+        if (entry?.url) URL.revokeObjectURL(entry.url);
+      });
+      Object.values(activeVst3Sprites).forEach((entry) => {
         if (entry?.url) URL.revokeObjectURL(entry.url);
       });
     };
@@ -126,7 +137,7 @@ export default function App() {
     const prevUrl = skinsRef.current[slotKey]?.url;
     if (prevUrl) URL.revokeObjectURL(prevUrl);
 
-    const entry = { url: nextUrl, name: file.name, width: 0, height: 0 };
+    const entry = { url: nextUrl, name: file.name, width: 0, height: 0, file };
     skinsRef.current[slotKey] = entry;
     setSkins((prev) => ({
       ...prev,
@@ -189,6 +200,112 @@ export default function App() {
     setColors(COLORS);
   };
 
+  const revokeVst3Sprites = () => {
+    Object.keys(vst3SpritesRef.current).forEach((key) => {
+      const entry = vst3SpritesRef.current[key];
+      if (entry?.url) URL.revokeObjectURL(entry.url);
+      delete vst3SpritesRef.current[key];
+    });
+  };
+
+  const handleVst3Upload = async (file) => {
+    setVst3Error('');
+    setVst3Status('');
+    try {
+      const buffer = await file.arrayBuffer();
+      const parsed = inspectVst3Binary(buffer);
+      revokeVst3Sprites();
+
+      const sprites = {};
+      for (const [slotKey, pngBytes] of Object.entries(parsed.pngBytesBySlot)) {
+        const blob = new Blob([pngBytes], { type: 'image/png' });
+        const url = URL.createObjectURL(blob);
+        const sprite = { url, width: 0, height: 0 };
+        sprites[slotKey] = sprite;
+        vst3SpritesRef.current[slotKey] = sprite;
+
+        const probe = new Image();
+        probe.onload = () => {
+          setVst3Plugin((prev) => {
+            if (!prev || prev.sprites?.[slotKey]?.url !== url) return prev;
+            const sized = { ...prev.sprites[slotKey], width: probe.naturalWidth, height: probe.naturalHeight };
+            vst3SpritesRef.current[slotKey] = sized;
+            return {
+              ...prev,
+              sprites: { ...prev.sprites, [slotKey]: sized },
+            };
+          });
+        };
+        probe.src = url;
+      }
+
+      setVst3Plugin({
+        name: file.name,
+        fileSize: parsed.fileSize,
+        buffer,
+        sprites,
+      });
+
+      // Preserve any edits user already made in browser; adopt .vst3 colors only for untouched slots
+      setColors((prev) => {
+        const next = { ...prev };
+        Object.keys(COLORS).forEach((key) => {
+          if (
+            parsed.colors[key] &&
+            parseHex8(prev[key]).hex8 === parseHex8(COLORS[key]).hex8
+          ) {
+            next[key] = parsed.colors[key];
+          }
+        });
+        return next;
+      });
+      setVst3Status('Ready to compile edits');
+    } catch (err) {
+      setVst3Error(err instanceof Error ? err.message : 'Failed to parse .vst3 file.');
+    }
+  };
+
+  const handleVst3Clear = () => {
+    revokeVst3Sprites();
+    setVst3Plugin(null);
+    setVst3Error('');
+    setVst3Status('');
+  };
+
+  const handleDownloadVst3 = async () => {
+    if (!vst3Plugin) return;
+    setCompiling(true);
+    setVst3Error('');
+    try {
+      const pngReplacements = {};
+      for (const [slotKey, entry] of Object.entries(skins)) {
+        if (entry?.file) {
+          pngReplacements[slotKey] = new Uint8Array(await entry.file.arrayBuffer());
+        }
+      }
+
+      const compiled = compileVst3Binary(vst3Plugin.buffer, colors, pngReplacements);
+      const baseName = vst3Plugin.name.replace(/\.vst3$/i, '');
+      const outName = `${baseName}_reskinned.vst3`;
+
+      const blob = new Blob([compiled], { type: 'application/octet-stream' });
+      const dlUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = dlUrl;
+      anchor.download = outName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      setTimeout(() => URL.revokeObjectURL(dlUrl), 1000);
+
+      setVst3Status(`Downloaded ${outName}`);
+    } catch (err) {
+      setVst3Error(err instanceof Error ? err.message : 'Failed to compile patched .vst3.');
+    } finally {
+      setCompiling(false);
+    }
+  };
+
   const titleText = useMemo(() => {
     if (aboutCycle === 1) return 'VERSION 1.37';
     if (aboutCycle === 2) return 'WWW.XFERRECORDS.COM';
@@ -240,7 +357,7 @@ export default function App() {
           >
             {/* Base skin bitmap resource 128 (620x880) */}
             <img
-              src={skins.background?.url || '/assets/background.png'}
+              src={skins.background?.url || vst3Plugin?.sprites?.background?.url || '/assets/background.png'}
               alt="Xfer OTT"
               className="ott-background"
               width={BASE_WIDTH}
@@ -333,7 +450,7 @@ export default function App() {
                 label={knob.name}
                 value={params[knob.id]}
                 defaultValue={INITIAL_PARAMS[knob.id]}
-                spriteSrc={skins.knob?.url || '/assets/knob.png'}
+                spriteSrc={skins.knob?.url || vst3Plugin?.sprites?.knob?.url || '/assets/knob.png'}
                 colors={colors}
                 onChange={(v) => updateParam(knob.id, v)}
                 onInspect={() => setActiveColorSection('mainKnob')}
@@ -389,7 +506,7 @@ export default function App() {
                   label={band.gainName}
                   value={params[band.gainKey]}
                   defaultValue={0.5}
-                  ringSrc={skins.knobRing?.url || '/assets/knob-ring.png'}
+                  ringSrc={skins.knobRing?.url || vst3Plugin?.sprites?.knobRing?.url || '/assets/knob-ring.png'}
                   colors={colors}
                   onChange={(v) => updateParam(band.gainKey, v)}
                   onInspect={() => setActiveColorSection('screenKnob')}
@@ -473,11 +590,23 @@ export default function App() {
             Skin Assets: {skinPanelOpen ? 'OPEN' : 'HIDDEN'}
           </button>
         </div>
+
+        <Vst3Bar
+          vst3Plugin={vst3Plugin}
+          vst3Error={vst3Error}
+          vst3Status={vst3Status}
+          compiling={compiling}
+          onUpload={handleVst3Upload}
+          onClear={handleVst3Clear}
+          onDownload={handleDownloadVst3}
+        />
       </div>
 
       <SkinPanel
         open={skinPanelOpen}
         skins={skins}
+        vst3Sprites={vst3Plugin?.sprites}
+        vst3Name={vst3Plugin?.name}
         onUpload={handleSkinUpload}
         onReset={handleSkinReset}
         onResetAll={handleSkinResetAll}

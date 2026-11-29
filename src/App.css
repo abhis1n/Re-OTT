@@ -558,3 +558,90 @@
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
+
+.ott-vst3-bar {
+  width: 100%;
+  max-width: 589px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(25, 29, 35, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.ott-vst3-bar.is-drag-over {
+  border-color: #30bdff;
+  background: rgba(48, 189, 255, 0.08);
+}
+
+.ott-vst3-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ott-vst3-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.ott-vst3-file-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ott-vst3-filename {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e6e7e9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ott-vst3-size {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: #84929e;
+}
+
+.ott-vst3-placeholder {
+  font-size: 12px;
+  color: #84929e;
+}
+
+.ott-vst3-status {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #6ee7b7;
+}
+
+.ott-vst3-download-btn {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: #14181d;
+  background: #30bdff;
+  border-color: #30bdff;
+}
+
+.ott-vst3-download-btn:hover:not(:disabled) {
+  background: #57cbff;
+  border-color: #57cbff;
+  color: #0f1010;
+}
+
+.ott-vst3-download-btn:disabled {
+  color: #6f7c87;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+  cursor: not-allowed;
+}

@@ -31,7 +31,7 @@ function isPngFile(file) {
   return file.type === 'image/png' || file.name.toLowerCase().endsWith('.png');
 }
 
-function SkinSlotCard({ slot, customSkin, onUpload, onReset }) {
+function SkinSlotCard({ slot, customSkin, vst3Sprite, vst3Name, onUpload, onReset }) {
   const inputRef = useRef(null);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState('');
@@ -46,11 +46,12 @@ function SkinSlotCard({ slot, customSkin, onUpload, onReset }) {
     onUpload(slot.key, file);
   };
 
-  const activeSrc = customSkin?.url || slot.defaultSrc;
+  const activeSrc = customSkin?.url || vst3Sprite?.url || slot.defaultSrc;
+  const shownInfo = customSkin || vst3Sprite;
   const sizeMismatch =
-    customSkin?.width &&
-    customSkin?.height &&
-    (customSkin.width !== slot.expectedW || customSkin.height !== slot.expectedH);
+    shownInfo?.width &&
+    shownInfo?.height &&
+    (shownInfo.width !== slot.expectedW || shownInfo.height !== slot.expectedH);
 
   return (
     <div
@@ -80,14 +81,17 @@ function SkinSlotCard({ slot, customSkin, onUpload, onReset }) {
         </div>
 
         <div className="ott-skin-info">
-          <div className="ott-skin-status" title={customSkin?.name || 'Built-in default'}>
-            {customSkin ? customSkin.name : 'Default sprite'}
+          <div
+            className="ott-skin-status"
+            title={customSkin?.name || (vst3Sprite ? `From ${vst3Name}` : 'Built-in default')}
+          >
+            {customSkin ? customSkin.name : vst3Sprite ? `From ${vst3Name}` : 'Default sprite'}
           </div>
-          {customSkin?.width > 0 && (
+          {shownInfo?.width > 0 && (
             <div className={`ott-skin-actual ${sizeMismatch ? 'is-warn' : ''}`}>
               {sizeMismatch
-                ? `${customSkin.width}×${customSkin.height} (scaled to fit)`
-                : `${customSkin.width}×${customSkin.height}`}
+                ? `${shownInfo.width}×${shownInfo.height} (scaled to fit)`
+                : `${shownInfo.width}×${shownInfo.height}`}
             </div>
           )}
           {error && <div className="ott-skin-error">{error}</div>}
@@ -131,7 +135,16 @@ function SkinSlotCard({ slot, customSkin, onUpload, onReset }) {
   );
 }
 
-export default function SkinPanel({ open, skins, onUpload, onReset, onResetAll, onClose }) {
+export default function SkinPanel({
+  open,
+  skins,
+  vst3Sprites,
+  vst3Name,
+  onUpload,
+  onReset,
+  onResetAll,
+  onClose,
+}) {
   if (!open) return null;
 
   const hasCustom = SKIN_SLOTS.some((slot) => Boolean(skins[slot.key]));
@@ -159,6 +172,8 @@ export default function SkinPanel({ open, skins, onUpload, onReset, onResetAll, 
             key={slot.key}
             slot={slot}
             customSkin={skins[slot.key]}
+            vst3Sprite={vst3Sprites?.[slot.key]}
+            vst3Name={vst3Name}
             onUpload={onUpload}
             onReset={onReset}
           />
