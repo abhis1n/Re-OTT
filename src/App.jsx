@@ -23,6 +23,7 @@ import {
 } from './utils/ottPlugin';
 import { hex8ToCss, parseHex8 } from './utils/colorUtils';
 import { compileVst3Binary, inspectVst3Binary } from './utils/vst3Patcher';
+import { downloadBinaryFile } from './utils/zipBuilder';
 import './App.css';
 
 const ORIGINAL_TITLE = 'MULTIBAND UP/DOWN COMPRESSOR';
@@ -301,16 +302,7 @@ export default function App() {
       });
       const baseName = vst3Plugin.name.replace(/\.vst3$/i, '');
       const outName = `${baseName}_reskinned.vst3`;
-
-      const blob = new Blob([compiled], { type: 'application/octet-stream' });
-      const dlUrl = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = dlUrl;
-      anchor.download = outName;
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-      setTimeout(() => URL.revokeObjectURL(dlUrl), 1000);
+      downloadBinaryFile(compiled, outName, 'application/octet-stream');
 
       setVst3Status(`Downloaded ${outName}`);
     } catch (err) {

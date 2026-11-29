@@ -738,3 +738,27 @@
   display: block;
   flex-shrink: 0;
 }
+
+.ott-right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 284px;
+}
+
+.ott-default-sprites-box {
+  width: 284px;
+  padding: 12px 14px;
+  background: rgba(25, 29, 35, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+.ott-default-sprites-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

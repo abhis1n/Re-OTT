@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { buildStoreZip, downloadBinaryFile } from '../utils/zipBuilder';
 
 const SKIN_SLOTS = [
   {
@@ -145,48 +146,95 @@ export default function SkinPanel({
   onResetAll,
   onClose,
 }) {
+  const [zipBusy, setZipBusy] = useState(false);
+  const [zipError, setZipError] = useState('');
+
   if (!open) return null;
 
   const hasCustom = SKIN_SLOTS.some((slot) => Boolean(skins[slot.key]));
 
+  const handleDownloadDefaultZip = async () => {
+    setZipBusy(true);
+    setZipError('');
+    try {
+      const entries = await Promise.all(
+        SKIN_SLOTS.map(async (slot) => {
+          const res = await fetch(slot.defaultSrc);
+          if (!res.ok) {
+            throw new Error(`Failed to load ${slot.fileName}`);
+          }
+          const bytes = new Uint8Array(await res.arrayBuffer());
+          return { name: slot.fileName, bytes };
+        })
+      );
+      const zipBytes = buildStoreZip(entries);
+      downloadBinaryFile(zipBytes, 'ott-default-sprites.zip', 'application/zip');
+    } catch (err) {
+      setZipError(err instanceof Error ? err.message : 'Failed to build default sprites zip.');
+    } finally {
+      setZipBusy(false);
+    }
+  };
+
   return (
-    <aside className="ott-skin-panel" aria-label="Skin sprite replacement">
-      <div className="ott-skin-panel-header">
-        <div>
-          <h2 className="ott-skin-panel-title">SKIN ASSETS</h2>
-          <p className="ott-skin-panel-sub">Upload PNGs or drop onto a slot</p>
-        </div>
-        <button
-          type="button"
-          className="ott-host-btn ott-panel-close-btn"
-          aria-label="Close skin assets panel"
-          onClick={onClose}
-        >
-          ×
-        </button>
-      </div>
-
-      <div className="ott-skin-list">
-        {SKIN_SLOTS.map((slot) => (
-          <SkinSlotCard
-            key={slot.key}
-            slot={slot}
-            customSkin={skins[slot.key]}
-            vst3Sprite={vst3Sprites?.[slot.key]}
-            vst3Name={vst3Name}
-            onUpload={onUpload}
-            onReset={onReset}
-          />
-        ))}
-      </div>
-
-      {hasCustom && (
-        <div className="ott-color-footer">
-          <button type="button" className="ott-host-btn" onClick={onResetAll}>
-            Reset All Skins
+    <div className="ott-right-column">
+      <aside className="ott-skin-panel" aria-label="Skin sprite replacement">
+        <div className="ott-skin-panel-header">
+          <div>
+            <h2 className="ott-skin-panel-title">SKIN ASSETS</h2>
+            <p className="ott-skin-panel-sub">Upload PNGs or drop onto a slot</p>
+          </div>
+          <button
+            type="button"
+            className="ott-host-btn ott-panel-close-btn"
+            aria-label="Close skin assets panel"
+            onClick={onClose}
+          >
+            ×
           </button>
         </div>
-      )}
-    </aside>
+
+        <div className="ott-skin-list">
+          {SKIN_SLOTS.map((slot) => (
+            <SkinSlotCard
+              key={slot.key}
+              slot={slot}
+              customSkin={skins[slot.key]}
+              vst3Sprite={vst3Sprites?.[slot.key]}
+              vst3Name={vst3Name}
+              onUpload={onUpload}
+              onReset={onReset}
+            />
+          ))}
+        </div>
+
+        {hasCustom && (
+          <div className="ott-color-footer">
+            <button type="button" className="ott-host-btn" onClick={onResetAll}>
+              Reset All Skins
+            </button>
+          </div>
+        )}
+      </aside>
+
+      <div className="ott-default-sprites-box" aria-label="Download default sprites">
+        <div className="ott-default-sprites-head">
+          <div>
+            <h3 className="ott-skin-panel-title">DEFAULT SPRITES</h3>
+            <p className="ott-skin-panel-sub">All 3 original PNGs (.zip)</p>
+          </div>
+          <button
+            type="button"
+            className="ott-host-btn ott-skin-upload-btn"
+            disabled={zipBusy}
+            aria-label="Download ZIP of 3 default sprites"
+            onClick={handleDownloadDefaultZip}
+          >
+            {zipBusy ? 'Zipping...' : 'Download .zip'}
+          </button>
+        </div>
+        {zipError && <div className="ott-skin-error">{zipError}</div>}
+      </div>
+    </div>
   );
 }
