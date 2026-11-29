@@ -3,6 +3,7 @@ import MainKnob from './components/MainKnob';
 import ScreenKnob from './components/ScreenKnob';
 import BandMeter from './components/BandMeter';
 import ParamDisplay from './components/ParamDisplay';
+import SkinPanel from './components/SkinPanel';
 import {
   BANDS,
   BASE_HEIGHT,
@@ -29,9 +30,20 @@ export default function App() {
   const [activeResize, setActiveResize] = useState(false);
   const [signalDemo, setSignalDemo] = useState(true);
   const [meterTick, setMeterTick] = useState(0);
+  const [skins, setSkins] = useState({ background: null, knobRing: null, knob: null });
 
   const menuRef = useRef(null);
   const resizeRef = useRef({ active: false, startX: 0, startY: 0, startScale: 0.95 });
+  const skinsRef = useRef({ background: null, knobRing: null, knob: null });
+
+  useEffect(() => {
+    const activeSkins = skinsRef.current;
+    return () => {
+      Object.values(activeSkins).forEach((entry) => {
+        if (entry?.url) URL.revokeObjectURL(entry.url);
+      });
+    };
+  }, []);
 
   // Gentle live signal animation matching OTT compressor feedback when signal demo is enabled
   useEffect(() => {
@@ -103,6 +115,49 @@ export default function App() {
     setParams((prev) => ({ ...prev, [key]: value }));
   };
 
+  const handleSkinUpload = (slotKey, file) => {
+    const nextUrl = URL.createObjectURL(file);
+    const prevUrl = skinsRef.current[slotKey]?.url;
+    if (prevUrl) URL.revokeObjectURL(prevUrl);
+
+    const entry = { url: nextUrl, name: file.name, width: 0, height: 0 };
+    skinsRef.current[slotKey] = entry;
+    setSkins((prev) => ({
+      ...prev,
+      [slotKey]: entry,
+    }));
+
+    const probe = new Image();
+    probe.onload = () => {
+      setSkins((prev) => {
+        if (prev[slotKey]?.url !== nextUrl) return prev;
+        const measured = { ...prev[slotKey], width: probe.naturalWidth, height: probe.naturalHeight };
+        skinsRef.current[slotKey] = measured;
+        return {
+          ...prev,
+          [slotKey]: measured,
+        };
+      });
+    };
+    probe.src = nextUrl;
+  };
+
+  const handleSkinReset = (slotKey) => {
+    const prevUrl = skinsRef.current[slotKey]?.url;
+    if (prevUrl) URL.revokeObjectURL(prevUrl);
+    skinsRef.current[slotKey] = null;
+    setSkins((prev) => ({ ...prev, [slotKey]: null }));
+  };
+
+  const handleSkinResetAll = () => {
+    Object.keys(skinsRef.current).forEach((key) => {
+      const entry = skinsRef.current[key];
+      if (entry?.url) URL.revokeObjectURL(entry.url);
+      skinsRef.current[key] = null;
+    });
+    setSkins({ background: null, knobRing: null, knob: null });
+  };
+
   const handleAboutLogoClick = () => {
     setAboutCycle((prev) => (prev + 1) % 3);
   };
@@ -135,25 +190,26 @@ export default function App() {
 
   return (
     <div className="ott-host-shell">
-      <div className="ott-plugin-frame" style={{ width: scaledW, height: scaledH }}>
-        <div
-          className="ott-stage"
-          style={{
-            width: BASE_WIDTH,
-            height: BASE_HEIGHT,
-            transform: `scale(${scale})`,
-            transformOrigin: 'top left',
-          }}
-        >
-          {/* Base skin bitmap resource 128 (620x880) */}
-          <img
-            src="/assets/background.png"
-            alt="Xfer OTT"
-            className="ott-background"
-            width={BASE_WIDTH}
-            height={BASE_HEIGHT}
-            draggable={false}
-          />
+      <div className="ott-plugin-column">
+        <div className="ott-plugin-frame" style={{ width: scaledW, height: scaledH }}>
+          <div
+            className="ott-stage"
+            style={{
+              width: BASE_WIDTH,
+              height: BASE_HEIGHT,
+              transform: `scale(${scale})`,
+              transformOrigin: 'top left',
+            }}
+          >
+            {/* Base skin bitmap resource 128 (620x880) */}
+            <img
+              src={skins.background?.url || '/assets/background.png'}
+              alt="Xfer OTT"
+              className="ott-background"
+              width={BASE_WIDTH}
+              height={BASE_HEIGHT}
+              draggable={false}
+            />
 
           {/* Magnifier COptionMenu hitbox (tag 0x23: CRect 0,0,64,64) */}
           <div ref={menuRef} className="ott-scale-menu-anchor" style={{ left: RECTS.magnifier.left, top: RECTS.magnifier.top }}>
@@ -237,6 +293,7 @@ export default function App() {
                 label={knob.name}
                 value={params[knob.id]}
                 defaultValue={INITIAL_PARAMS[knob.id]}
+                spriteSrc={skins.knob?.url || '/assets/knob.png'}
                 onChange={(v) => updateParam(knob.id, v)}
               />
               <ParamDisplay
@@ -286,6 +343,7 @@ export default function App() {
                   label={band.gainName}
                   value={params[band.gainKey]}
                   defaultValue={0.5}
+                  ringSrc={skins.knobRing?.url || '/assets/knob-ring.png'}
                   onChange={(v) => updateParam(band.gainKey, v)}
                 />
               </div>
@@ -322,30 +380,37 @@ export default function App() {
               <span>{`Scale to: ${(scale * 100).toFixed(1)}% (${scaledW}x${scaledH})`}</span>
             </div>
           )}
+          </div>
+        </div>
+
+        {/* Subtle host toolbar outside the 620x880 plugin frame */}
+        <div className="ott-host-bar">
+          <button
+            type="button"
+            className={`ott-host-btn ${signalDemo ? 'is-on' : ''}`}
+            onClick={() => setSignalDemo((v) => !v)}
+          >
+            Signal Demo: {signalDemo ? 'ON' : 'OFF'}
+          </button>
+          <button
+            type="button"
+            className="ott-host-btn"
+            onClick={() => {
+              setParams(INITIAL_PARAMS);
+              setAboutCycle(0);
+            }}
+          >
+            Reset Defaults
+          </button>
         </div>
       </div>
 
-      {/* Subtle host toolbar outside the 620x880 plugin frame */}
-      <div className="ott-host-bar">
-        <button
-          type="button"
-          className={`ott-host-btn ${signalDemo ? 'is-on' : ''}`}
-          onClick={() => setSignalDemo((v) => !v)}
-        >
-          Signal Demo: {signalDemo ? 'ON' : 'OFF'}
-        </button>
-        <button
-          type="button"
-          className="ott-host-btn"
-          onClick={() => {
-            setParams(INITIAL_PARAMS);
-            setAboutCycle(0);
-            setHoveredStatus(null);
-          }}
-        >
-          Reset Defaults
-        </button>
-      </div>
+      <SkinPanel
+        skins={skins}
+        onUpload={handleSkinUpload}
+        onReset={handleSkinReset}
+        onResetAll={handleSkinResetAll}
+      />
     </div>
   );
 }

@@ -15,6 +15,7 @@ export default function MainKnob({
   label,
   value,
   defaultValue = 0.5,
+  spriteSrc = '/assets/knob.png',
   onChange,
   onStatusHover,
 }) {
@@ -51,7 +52,7 @@ export default function MainKnob({
       onPointerLeave={() => onStatusHover?.('leave')}
     >
       <img
-        src="/assets/knob.png"
+        src={spriteSrc}
         alt=""
         draggable={false}
         width={80}

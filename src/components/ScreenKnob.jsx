@@ -13,6 +13,7 @@ export default function ScreenKnob({
   label,
   value,
   defaultValue = 0.5,
+  ringSrc = '/assets/knob-ring.png',
   onChange,
   onStatusHover,
 }) {
@@ -67,7 +68,7 @@ export default function ScreenKnob({
       onPointerLeave={() => onStatusHover?.('leave')}
     >
       <img
-        src="/assets/knob-ring.png"
+        src={ringSrc}
         alt=""
         draggable={false}
         width={80}
