@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { COLORS, clamp01, dbToMeterNorm, getBandThresholdsDb } from '../utils/ottPlugin';
+import { hex8ToCss } from '../utils/colorUtils';
 
 const METER_X = 108;
 const METER_W = 368;
@@ -21,9 +22,11 @@ export default function BandMeter({
   bypDnwd,
   inputDb,
   grDb,
+  colors = COLORS,
   onThreshChange,
   onToggleUpwd,
   onToggleDnwd,
+  onInspect,
   onStatusHover,
 }) {
   const dragRef = useRef({
@@ -87,6 +90,7 @@ export default function BandMeter({
   const handlePointerDown = (e) => {
     if (e.button !== 0 || !containerRef.current) return;
     e.preventDefault();
+    onInspect?.();
     const rect = containerRef.current.getBoundingClientRect();
     const localX = ((e.clientX - rect.left) / rect.width) * METER_W;
     const zone = localX < txUp ? 'up' : localX > txDn ? 'dn' : 'center';
@@ -102,6 +106,7 @@ export default function BandMeter({
   };
 
   const handleDoubleClick = () => {
+    onInspect?.();
     cbRef.current.onThreshChange(0.5);
   };
 
@@ -127,21 +132,21 @@ export default function BandMeter({
           y={0}
           width={Math.max(0, txDn - txUp)}
           height={METER_H}
-          fill={COLORS.meterInactive}
+          fill={hex8ToCss(colors.meterInactive)}
         />
         <rect
           x={txDn}
           y={0}
           width={Math.max(0, METER_W - txDn)}
           height={METER_H}
-          fill={bypDnwd ? COLORS.meterBypassed : COLORS.meterDownward}
+          fill={hex8ToCss(bypDnwd ? colors.meterBypassed : colors.meterDownward)}
         />
         <rect
           x={0}
           y={0}
           width={Math.max(0, txUp)}
           height={METER_H}
-          fill={bypUpwd ? COLORS.meterBypassed : COLORS.meterUpward}
+          fill={hex8ToCss(bypUpwd ? colors.meterBypassed : colors.meterUpward)}
         />
         {normOut > 0 && (
           <rect
@@ -149,7 +154,7 @@ export default function BandMeter({
             y={METER_H * 0.45}
             width={outWidth}
             height={METER_H * 0.1}
-            fill={COLORS.meterOutBar}
+            fill={hex8ToCss(colors.meterOutBar)}
           />
         )}
         {normIn > 0 && (
@@ -158,7 +163,7 @@ export default function BandMeter({
             y={METER_H * 0.2}
             width={6}
             height={METER_H * 0.6}
-            fill={COLORS.meterInBar}
+            fill={hex8ToCss(colors.meterInBar)}
           />
         )}
       </svg>

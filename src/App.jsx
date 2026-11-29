@@ -4,10 +4,12 @@ import ScreenKnob from './components/ScreenKnob';
 import BandMeter from './components/BandMeter';
 import ParamDisplay from './components/ParamDisplay';
 import SkinPanel from './components/SkinPanel';
+import ColorPanel from './components/ColorPanel';
 import {
   BANDS,
   BASE_HEIGHT,
   BASE_WIDTH,
+  COLOR_SECTIONS,
   COLORS,
   INITIAL_PARAMS,
   MAIN_KNOBS,
@@ -18,6 +20,7 @@ import {
   formatParamValue,
   getBandThresholdsDb,
 } from './utils/ottPlugin';
+import { hex8ToCss } from './utils/colorUtils';
 import './App.css';
 
 const IDLE_TITLE = 'MULTIBAND UP/DOWN COMPRESSOR';
@@ -31,6 +34,8 @@ export default function App() {
   const [signalDemo, setSignalDemo] = useState(true);
   const [meterTick, setMeterTick] = useState(0);
   const [skins, setSkins] = useState({ background: null, knobRing: null, knob: null });
+  const [colors, setColors] = useState(COLORS);
+  const [activeColorSection, setActiveColorSection] = useState(null);
 
   const menuRef = useRef(null);
   const resizeRef = useRef({ active: false, startX: 0, startY: 0, startScale: 0.95 });
@@ -160,6 +165,27 @@ export default function App() {
 
   const handleAboutLogoClick = () => {
     setAboutCycle((prev) => (prev + 1) % 3);
+    setActiveColorSection('other');
+  };
+
+  const handleColorChange = (key, nextHex8) => {
+    setColors((prev) => ({ ...prev, [key]: nextHex8 }));
+  };
+
+  const handleResetColorSection = (sectionId) => {
+    const section = COLOR_SECTIONS.find((entry) => entry.id === sectionId);
+    if (!section) return;
+    setColors((prev) => {
+      const next = { ...prev };
+      section.items.forEach((item) => {
+        next[item.key] = COLORS[item.key];
+      });
+      return next;
+    });
+  };
+
+  const handleResetAllColors = () => {
+    setColors(COLORS);
   };
 
   const titleText = useMemo(() => {
@@ -190,6 +216,16 @@ export default function App() {
 
   return (
     <div className="ott-host-shell">
+      <ColorPanel
+        activeSection={activeColorSection}
+        colors={colors}
+        onSelectSection={setActiveColorSection}
+        onColorChange={handleColorChange}
+        onResetSection={handleResetColorSection}
+        onResetAll={handleResetAllColors}
+        onClose={() => setActiveColorSection(null)}
+      />
+
       <div className="ott-plugin-column">
         <div className="ott-plugin-frame" style={{ width: scaledW, height: scaledH }}>
           <div
@@ -219,7 +255,10 @@ export default function App() {
               style={{ width: RECTS.magnifier.width, height: RECTS.magnifier.height }}
               title="UI Scale Menu (50% - 200%)"
               aria-label="Open UI Scale menu"
-              onClick={() => setScaleMenuOpen((v) => !v)}
+              onClick={() => {
+                setScaleMenuOpen((v) => !v);
+                setActiveColorSection('other');
+              }}
             />
             {scaleMenuOpen && (
               <div className="ott-scale-dropdown" role="menu">
@@ -262,7 +301,7 @@ export default function App() {
             width={RECTS.titleBar.width}
             height={RECTS.titleBar.height}
             text={titleText}
-            color={COLORS.titleText}
+            color={colors.titleText}
             align="left"
             fontSize={18.5}
             className="ott-title-readout"
@@ -294,7 +333,9 @@ export default function App() {
                 value={params[knob.id]}
                 defaultValue={INITIAL_PARAMS[knob.id]}
                 spriteSrc={skins.knob?.url || '/assets/knob.png'}
+                colors={colors}
                 onChange={(v) => updateParam(knob.id, v)}
+                onInspect={() => setActiveColorSection('mainKnob')}
               />
               <ParamDisplay
                 left={knob.dispX}
@@ -302,8 +343,9 @@ export default function App() {
                 width={80}
                 height={24}
                 text={formatParamValue(knob.id, params[knob.id], true)}
-                color={COLORS.mainValueText}
+                color={colors.mainValueText}
                 fontSize={19}
+                onClick={() => setActiveColorSection('mainKnob')}
               />
             </div>
           ))}
@@ -319,8 +361,9 @@ export default function App() {
                   width={60}
                   height={52}
                   text="36.0"
-                  color={COLORS.bandGainText}
+                  color={colors.bandGainText}
                   fontSize={19}
+                  onClick={() => setActiveColorSection('bandMeter')}
                 />
                 <BandMeter
                   band={band}
@@ -329,6 +372,7 @@ export default function App() {
                   bypDnwd={params[band.bypDnKey]}
                   inputDb={inDb}
                   grDb={grDb}
+                  colors={colors}
                   onThreshChange={(v) => updateParam(band.threshKey, v)}
                   onToggleUpwd={() => {
                     setParams((prev) => ({ ...prev, [band.bypUpKey]: !prev[band.bypUpKey] }));
@@ -336,6 +380,7 @@ export default function App() {
                   onToggleDnwd={() => {
                     setParams((prev) => ({ ...prev, [band.bypDnKey]: !prev[band.bypDnKey] }));
                   }}
+                  onInspect={() => setActiveColorSection('bandMeter')}
                 />
                 <ScreenKnob
                   x={494}
@@ -344,7 +389,9 @@ export default function App() {
                   value={params[band.gainKey]}
                   defaultValue={0.5}
                   ringSrc={skins.knobRing?.url || '/assets/knob-ring.png'}
+                  colors={colors}
                   onChange={(v) => updateParam(band.gainKey, v)}
+                  onInspect={() => setActiveColorSection('screenKnob')}
                 />
               </div>
             );
@@ -363,6 +410,7 @@ export default function App() {
             onPointerDown={(e) => {
               if (e.button !== 0) return;
               e.preventDefault();
+              setActiveColorSection('other');
               resizeRef.current = {
                 active: true,
                 startX: e.clientX,
@@ -376,7 +424,14 @@ export default function App() {
 
           {/* AboutView::draw (0x1801a9340) scale indicator overlay while drag-resizing */}
           {activeResize && (
-            <div className="ott-resize-badge">
+            <div
+              className="ott-resize-badge"
+              style={{
+                background: hex8ToCss(colors.aboutOverlayBg),
+                color: hex8ToCss(colors.aboutOverlayText),
+                textShadow: `-2px -2px 0 ${hex8ToCss(colors.aboutOverlayShadow)}`,
+              }}
+            >
               <span>{`Scale to: ${(scale * 100).toFixed(1)}% (${scaledW}x${scaledH})`}</span>
             </div>
           )}
@@ -385,6 +440,13 @@ export default function App() {
 
         {/* Subtle host toolbar outside the 620x880 plugin frame */}
         <div className="ott-host-bar">
+          <button
+            type="button"
+            className={`ott-host-btn ${activeColorSection ? 'is-on' : ''}`}
+            onClick={() => setActiveColorSection((prev) => (prev ? null : 'mainKnob'))}
+          >
+            Colors: {activeColorSection ? 'OPEN' : 'HIDDEN'}
+          </button>
           <button
             type="button"
             className={`ott-host-btn ${signalDemo ? 'is-on' : ''}`}

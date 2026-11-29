@@ -8,23 +8,70 @@ export const MAX_SCALE = 2.0;
 export const SCALE_PRESETS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 
 export const COLORS = {
-  titleText: '#22272B',
-  mainValueText: '#C9D9E4',
-  bandGainText: '#C9E4E3',
-  meterInactive: 'rgba(0, 0, 0, 0.298)',          // #0000004C
-  meterUpward: 'rgba(169, 146, 123, 0.6)',        // #A9927B99
-  meterDownward: 'rgba(83, 160, 92, 0.6)',        // #53A05C99
-  meterBypassed: 'rgba(255, 255, 255, 0.063)',    // #FFFFFF10
-  meterOutBar: '#FFDE00',                         // #FFDE00FF
-  meterInBar: '#FFFFFF',                          // #FFFFFFFF
-  knobShadowFar: 'rgba(15, 16, 16, 0.173)',       // #0F10102C
-  knobShadowNear: 'rgba(15, 16, 16, 0.737)',      // #0F1010BC
-  knobPointer: '#E6E7E9',                         // #E6E7E9FF
-  screenWedge: 'rgba(208, 255, 235, 0.541)',      // #D0FFEB8A
-  aboutOverlayBg: '#7F7F7F',
-  aboutOverlayShadow: '#000000',
-  aboutOverlayText: '#30BDFF',
+  titleText: '#22272BFF',
+  mainValueText: '#C9D9E4FF',
+  bandGainText: '#C9E4E3FF',
+  meterInactive: '#0000004C',
+  meterUpward: '#A9927B99',
+  meterDownward: '#53A05C99',
+  meterBypassed: '#FFFFFF10',
+  meterOutBar: '#FFDE00FF',
+  meterInBar: '#FFFFFFFF',
+  knobShadowFar: '#0F10102C',
+  knobShadowNear: '#0F1010BC',
+  knobPointer: '#E6E7E9FF',
+  screenWedge: '#D0FFEB8A',
+  aboutOverlayBg: '#7F7F7FFF',
+  aboutOverlayShadow: '#000000FF',
+  aboutOverlayText: '#30BDFFFF',
 };
+
+export const COLOR_SECTIONS = [
+  {
+    id: 'mainKnob',
+    label: 'Main Knob',
+    description: '3 pointer/shadow stroke layers and readout text',
+    items: [
+      { key: 'knobPointer', label: 'Pointer Highlight', hint: 'Top 4px indicator stroke' },
+      { key: 'knobShadowNear', label: 'Inner Shadow', hint: 'Mid 5px drop shadow' },
+      { key: 'knobShadowFar', label: 'Outer Shadow', hint: 'Bottom 5px soft shadow' },
+      { key: 'mainValueText', label: 'Value Text', hint: '6 main knob readouts' },
+    ],
+  },
+  {
+    id: 'bandMeter',
+    label: 'Band Meter',
+    description: 'Upward/downward bands, level bars, and band text',
+    items: [
+      { key: 'meterUpward', label: 'Upward Band', hint: 'Left threshold region' },
+      { key: 'meterDownward', label: 'Downward Band', hint: 'Right threshold region' },
+      { key: 'meterInactive', label: 'Center Inactive', hint: 'Deadzone gap block' },
+      { key: 'meterBypassed', label: 'Bypassed Band', hint: 'Muted upward/downward zone' },
+      { key: 'meterOutBar', label: 'Output Bar', hint: 'Yellow gain/output bar' },
+      { key: 'meterInBar', label: 'Input Marker', hint: 'White peak indicator' },
+      { key: 'bandGainText', label: 'Band Text', hint: 'H / M / L numeric readout' },
+    ],
+  },
+  {
+    id: 'screenKnob',
+    label: 'Screen Knob',
+    description: 'H / M / L notched inner circle fill',
+    items: [
+      { key: 'screenWedge', label: 'Circle Fill', hint: 'Translucent notched body' },
+    ],
+  },
+  {
+    id: 'other',
+    label: 'Other UI',
+    description: 'Header text and resize overlay badge',
+    items: [
+      { key: 'titleText', label: 'Header / Title Text', hint: 'Top banner readout' },
+      { key: 'aboutOverlayText', label: 'Resize Badge Text', hint: 'Drag-resize text' },
+      { key: 'aboutOverlayBg', label: 'Resize Badge Fill', hint: 'Drag-resize background' },
+      { key: 'aboutOverlayShadow', label: 'Resize Badge Shadow', hint: 'Drag-resize drop shadow' },
+    ],
+  },
+];
 
 export const INITIAL_PARAMS = {
   depth: 1.0,       // tag 0 (0x1802774d0)

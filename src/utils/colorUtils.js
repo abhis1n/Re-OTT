@@ -1,0 +1,56 @@
+/**
+ * Utilities for #RRGGBBAA color parsing, formatting, and CSS conversion.
+ */
+
+export function parseHex8(value) {
+  const match = /^#?([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(String(value ?? '').trim());
+  if (!match) {
+    return {
+      r: 0,
+      g: 0,
+      b: 0,
+      a: 255,
+      hex6: '#000000',
+      alphaHex: 'FF',
+      hex8: '#000000FF',
+    };
+  }
+  const rgb = match[1].toUpperCase();
+  const alphaHex = (match[2] ?? 'FF').toUpperCase();
+  const r = Number.parseInt(rgb.slice(0, 2), 16);
+  const g = Number.parseInt(rgb.slice(2, 4), 16);
+  const b = Number.parseInt(rgb.slice(4, 6), 16);
+  const a = Number.parseInt(alphaHex, 16);
+  return {
+    r,
+    g,
+    b,
+    a,
+    hex6: `#${rgb.toLowerCase()}`,
+    alphaHex,
+    hex8: `#${rgb}${alphaHex}`,
+  };
+}
+
+export function buildHex8(hex6, alphaByte) {
+  const cleanRgb = String(hex6 ?? '#000000')
+    .replace('#', '')
+    .slice(0, 6)
+    .padEnd(6, '0')
+    .toUpperCase();
+  const clamped = Math.max(0, Math.min(255, Math.round(Number(alphaByte) || 0)));
+  const alphaHex = clamped.toString(16).padStart(2, '0').toUpperCase();
+  return `#${cleanRgb}${alphaHex}`;
+}
+
+export function normalizeHex8(input) {
+  const match = /^#?([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(String(input ?? '').trim());
+  if (!match) return null;
+  return `#${match[1].toUpperCase()}${(match[2] ?? 'FF').toUpperCase()}`;
+}
+
+export function hex8ToCss(value) {
+  const { r, g, b, a } = parseHex8(value);
+  const alpha = Number((a / 255).toFixed(4));
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}

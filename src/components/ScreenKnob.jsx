@@ -1,4 +1,5 @@
 import { COLORS } from '../utils/ottPlugin';
+import { hex8ToCss } from '../utils/colorUtils';
 import { useKnobInteraction } from '../hooks/useKnobInteraction';
 
 // CCustomOTTScreenKnob constants from 0x1801a3f00..0x1801a4433:
@@ -14,7 +15,9 @@ export default function ScreenKnob({
   value,
   defaultValue = 0.5,
   ringSrc = '/assets/knob-ring.png',
+  colors = COLORS,
   onChange,
+  onInspect,
   onStatusHover,
 }) {
   const { handlePointerDown, handleDoubleClick, handleWheel } = useKnobInteraction({
@@ -61,9 +64,18 @@ export default function ScreenKnob({
       aria-valuemin={0}
       aria-valuemax={1}
       aria-valuenow={Number(value.toFixed(3))}
-      onPointerDown={handlePointerDown}
-      onDoubleClick={handleDoubleClick}
-      onWheel={handleWheel}
+      onPointerDown={(e) => {
+        onInspect?.();
+        handlePointerDown(e);
+      }}
+      onDoubleClick={() => {
+        onInspect?.();
+        handleDoubleClick();
+      }}
+      onWheel={(e) => {
+        onInspect?.();
+        handleWheel(e);
+      }}
       onPointerEnter={() => onStatusHover?.('enter')}
       onPointerLeave={() => onStatusHover?.('leave')}
     >
@@ -76,7 +88,7 @@ export default function ScreenKnob({
         className="ott-sprite"
       />
       <svg className="ott-overlay-svg" viewBox="0 0 80 80" width={80} height={80}>
-        <path d={pathData} fill={COLORS.screenWedge} />
+        <path d={pathData} fill={hex8ToCss(colors.screenWedge)} />
       </svg>
     </div>
   );

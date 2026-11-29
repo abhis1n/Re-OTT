@@ -1,4 +1,5 @@
 import { COLORS } from '../utils/ottPlugin';
+import { hex8ToCss } from '../utils/colorUtils';
 import { useKnobInteraction } from '../hooks/useKnobInteraction';
 
 // CCustomOTTMainKnob constants from 0x1801a3800..0x1801a3ee0:
@@ -16,7 +17,9 @@ export default function MainKnob({
   value,
   defaultValue = 0.5,
   spriteSrc = '/assets/knob.png',
+  colors = COLORS,
   onChange,
+  onInspect,
   onStatusHover,
 }) {
   const { handlePointerDown, handleDoubleClick, handleWheel } = useKnobInteraction({
@@ -45,9 +48,18 @@ export default function MainKnob({
       aria-valuemin={0}
       aria-valuemax={1}
       aria-valuenow={Number(value.toFixed(3))}
-      onPointerDown={handlePointerDown}
-      onDoubleClick={handleDoubleClick}
-      onWheel={handleWheel}
+      onPointerDown={(e) => {
+        onInspect?.();
+        handlePointerDown(e);
+      }}
+      onDoubleClick={() => {
+        onInspect?.();
+        handleDoubleClick();
+      }}
+      onWheel={(e) => {
+        onInspect?.();
+        handleWheel(e);
+      }}
       onPointerEnter={() => onStatusHover?.('enter')}
       onPointerLeave={() => onStatusHover?.('leave')}
     >
@@ -65,7 +77,7 @@ export default function MainKnob({
           y1={p1y + 3}
           x2={p2x}
           y2={p2y + 3}
-          stroke={COLORS.knobShadowFar}
+          stroke={hex8ToCss(colors.knobShadowFar)}
           strokeWidth={5}
           strokeLinecap="butt"
         />
@@ -74,7 +86,7 @@ export default function MainKnob({
           y1={p1y + 1.5}
           x2={p2x}
           y2={p2y + 1.5}
-          stroke={COLORS.knobShadowNear}
+          stroke={hex8ToCss(colors.knobShadowNear)}
           strokeWidth={5}
           strokeLinecap="butt"
         />
@@ -83,7 +95,7 @@ export default function MainKnob({
           y1={p1y}
           x2={p2x}
           y2={p2y}
-          stroke={COLORS.knobPointer}
+          stroke={hex8ToCss(colors.knobPointer)}
           strokeWidth={4}
           strokeLinecap="butt"
         />
