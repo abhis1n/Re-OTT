@@ -20,6 +20,15 @@ const SLOT_BY_PNG_ID = {
   131: 'knobRing',
 };
 
+const ORIGINAL_IDLE_TITLE = 'MULTIBAND UP/DOWN COMPRESSOR';
+const REOTT_IDLE_TITLE = 'SKINNED WITH RE-OTT';
+const ACCEPTED_IDLE_TITLES = new Set([
+  ORIGINAL_IDLE_TITLE,
+  'MADE WITH RE-OTT',
+  REOTT_IDLE_TITLE,
+]);
+const IDLE_TITLE_SLOT_LEN = ORIGINAL_IDLE_TITLE.length + 1; // 29 bytes including NUL
+
 // x86-64 opcode signatures verified against OTT.vst3 / OTT_noknob.vst3
 const PATTERNS = {
   mainKnob:
@@ -42,6 +51,8 @@ const PATTERNS = {
     'FF 90 D0 02 00 00 8B 05 ?? ?? ?? ?? 89 44 24 40 49 8B 0F',
   meterBase:
     'F3 0F 5C F0 F2 0F 10 5B 18 48 8D 15 ?? ?? ?? ?? F2 0F 10 4B 28',
+  idleTitleRef:
+    '48 8B 8B F0 00 00 00 48 8D 15 ?? ?? ?? ?? 48 8B 01 FF 90 50 03 00 00',
 };
 
 function alignUp(value, align) {
@@ -207,6 +218,7 @@ function locateColorTargets(bytes, pe) {
   const bandGainRef = findPattern(bytes, tStart, tEnd, PATTERNS.bandGainText);
   const meterBaseRef = findPattern(bytes, tStart, tEnd, PATTERNS.meterBase);
   const aboutShadowRef = findPattern(bytes, tStart, tEnd, PATTERNS.aboutShadow);
+  const idleTitleRef = findPattern(bytes, tStart, tEnd, PATTERNS.idleTitleRef);
 
   const aboutBgOrigOff = findPattern(bytes, tStart, tEnd, PATTERNS.aboutBgOrig);
   const aboutBgPatchedOff =
@@ -232,6 +244,21 @@ function locateColorTargets(bytes, pe) {
   const bandGainOff = resolveRipRelFileOffset(bytes, pe, bandGainRef, 8);
   const meterBaseOff = resolveRipRelFileOffset(bytes, pe, meterBaseRef, 12);
   const aboutShadowOff = resolveRipRelFileOffset(bytes, pe, aboutShadowRef, 6);
+  let idleTitleStrOff = idleTitleRef >= 0 ? resolveRipRelFileOffset(bytes, pe, idleTitleRef, 10) : -1;
+
+  if (idleTitleStrOff >= 0 && idleTitleStrOff + IDLE_TITLE_SLOT_LEN <= bytes.length) {
+    let existing = '';
+    for (let i = 0; i < IDLE_TITLE_SLOT_LEN; i += 1) {
+      const ch = bytes[idleTitleStrOff + i];
+      if (ch === 0) break;
+      existing += String.fromCharCode(ch);
+    }
+    if (!ACCEPTED_IDLE_TITLES.has(existing)) {
+      idleTitleStrOff = -1;
+    }
+  } else {
+    idleTitleStrOff = -1;
+  }
 
   if (mainValueOff < 0 || bandGainOff < 0 || meterBaseOff < 0 || aboutShadowOff < 0) {
     throw new Error('Failed to resolve OTT .data color addresses in uploaded .vst3.');
@@ -259,6 +286,7 @@ function locateColorTargets(bytes, pe) {
         ? { patched: false, codeOff: aboutBgOrigOff, colorOff: resolveRipRelFileOffset(bytes, pe, aboutBgOrigOff, 2) }
         : { patched: true, codeOff: aboutBgPatchedOff, colorOff: aboutBgPatchedOff + 4 },
     aboutShadowOff,
+    idleTitleStrOff,
   };
 }
 
@@ -555,7 +583,12 @@ function rebuildPeWithNewRsrc(bytes, pe, rsrcInfo, newRsrcBytes, newRsrcVSize, n
  * Compiles color edits and PNG asset replacements into a copy of the uploaded
  * OTT.vst3 binary and returns the patched Uint8Array ready for download.
  */
-export function compileVst3Binary(originalBuffer, colors, pngReplacements = {}) {
+export function compileVst3Binary(
+  originalBuffer,
+  colors,
+  pngReplacements = {},
+  { useReottTitle = true } = {}
+) {
   const work = new Uint8Array(originalBuffer.byteLength);
   work.set(new Uint8Array(originalBuffer));
 
@@ -587,6 +620,15 @@ export function compileVst3Binary(originalBuffer, colors, pngReplacements = {}) 
   const targetAboutShadow = colors.aboutOverlayShadow ?? COLORS.aboutOverlayShadow;
   if (parseHex8(targetAboutShadow).hex8 !== parseHex8(readRgbaHex(work, targets.aboutShadowOff)).hex8) {
     writeRgbaBytes(work, targets.aboutShadowOff, targetAboutShadow);
+  }
+
+  // Stamp idle title block inside .rdata ("SKINNED WITH RE-OTT" or original "MULTIBAND UP/DOWN COMPRESSOR")
+  if (targets.idleTitleStrOff >= 0) {
+    const titleStr = useReottTitle ? REOTT_IDLE_TITLE : ORIGINAL_IDLE_TITLE;
+    work.fill(0, targets.idleTitleStrOff, targets.idleTitleStrOff + IDLE_TITLE_SLOT_LEN);
+    for (let i = 0; i < titleStr.length; i += 1) {
+      work[targets.idleTitleStrOff + i] = titleStr.charCodeAt(i);
+    }
   }
 
   const replacementsById = {};

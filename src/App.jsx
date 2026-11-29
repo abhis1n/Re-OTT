@@ -25,11 +25,12 @@ import { hex8ToCss, parseHex8 } from './utils/colorUtils';
 import { compileVst3Binary, inspectVst3Binary } from './utils/vst3Patcher';
 import './App.css';
 
-const IDLE_TITLE = 'MULTIBAND UP/DOWN COMPRESSOR';
+const ORIGINAL_TITLE = 'MULTIBAND UP/DOWN COMPRESSOR';
+const REOTT_TITLE = 'SKINNED WITH RE-OTT';
 
 export default function App() {
   const [params, setParams] = useState(INITIAL_PARAMS);
-  const [scale, setScale] = useState(0.95);
+  const [scale, setScale] = useState(0.8);
   const [scaleMenuOpen, setScaleMenuOpen] = useState(false);
   const [aboutCycle, setAboutCycle] = useState(0); // 0: title, 1: VERSION 1.37, 2: WWW.XFERRECORDS.COM
   const [activeResize, setActiveResize] = useState(false);
@@ -39,13 +40,15 @@ export default function App() {
   const [colors, setColors] = useState(COLORS);
   const [activeColorSection, setActiveColorSection] = useState('mainKnob');
   const [skinPanelOpen, setSkinPanelOpen] = useState(true);
+  const [reottCredit, setReottCredit] = useState(true);
+  const [confirmNoCreditOpen, setConfirmNoCreditOpen] = useState(false);
   const [vst3Plugin, setVst3Plugin] = useState(null);
   const [vst3Error, setVst3Error] = useState('');
   const [vst3Status, setVst3Status] = useState('');
   const [compiling, setCompiling] = useState(false);
 
   const menuRef = useRef(null);
-  const resizeRef = useRef({ active: false, startX: 0, startY: 0, startScale: 0.95 });
+  const resizeRef = useRef({ active: false, startX: 0, startY: 0, startScale: 0.8 });
   const skinsRef = useRef({ background: null, knobRing: null, knob: null });
   const vst3SpritesRef = useRef({});
 
@@ -121,6 +124,15 @@ export default function App() {
       window.removeEventListener('pointercancel', handleUp);
     };
   }, []);
+
+  useEffect(() => {
+    if (!confirmNoCreditOpen) return;
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setConfirmNoCreditOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [confirmNoCreditOpen]);
 
   useEffect(() => {
     if (aboutCycle === 0) return;
@@ -284,7 +296,9 @@ export default function App() {
         }
       }
 
-      const compiled = compileVst3Binary(vst3Plugin.buffer, colors, pngReplacements);
+      const compiled = compileVst3Binary(vst3Plugin.buffer, colors, pngReplacements, {
+        useReottTitle: reottCredit,
+      });
       const baseName = vst3Plugin.name.replace(/\.vst3$/i, '');
       const outName = `${baseName}_reskinned.vst3`;
 
@@ -309,8 +323,8 @@ export default function App() {
   const titleText = useMemo(() => {
     if (aboutCycle === 1) return 'VERSION 1.37';
     if (aboutCycle === 2) return 'WWW.XFERRECORDS.COM';
-    return IDLE_TITLE;
-  }, [aboutCycle]);
+    return reottCredit ? REOTT_TITLE : ORIGINAL_TITLE;
+  }, [aboutCycle, reottCredit]);
 
   const computeBandSignal = (band, idx) => {
     if (!signalDemo) return { inDb: -90, grDb: 0 };
@@ -584,6 +598,19 @@ export default function App() {
           </button>
           <button
             type="button"
+            className={`ott-host-btn ${reottCredit ? 'is-on' : ''}`}
+            onClick={() => {
+              if (reottCredit) {
+                setConfirmNoCreditOpen(true);
+              } else {
+                setReottCredit(true);
+              }
+            }}
+          >
+            Re-OTT Tag: {reottCredit ? 'YES' : 'NO'}
+          </button>
+          <button
+            type="button"
             className={`ott-host-btn ${skinPanelOpen ? 'is-on' : ''}`}
             onClick={() => setSkinPanelOpen((v) => !v)}
           >
@@ -612,6 +639,41 @@ export default function App() {
         onResetAll={handleSkinResetAll}
         onClose={() => setSkinPanelOpen(false)}
       />
+
+      {confirmNoCreditOpen && (
+        <div
+          className="ott-confirm-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reott-confirm-text"
+          onClick={() => setConfirmNoCreditOpen(false)}
+        >
+          <div className="ott-confirm-modal" onClick={(e) => e.stopPropagation()}>
+            <p id="reott-confirm-text" className="ott-confirm-text">
+              Are you sure? :(
+            </p>
+            <div className="ott-confirm-actions">
+              <button
+                type="button"
+                className="ott-host-btn ott-confirm-yes-btn"
+                onClick={() => {
+                  setReottCredit(false);
+                  setConfirmNoCreditOpen(false);
+                }}
+              >
+                Yes
+              </button>
+              <button
+                type="button"
+                className="ott-host-btn ott-skin-upload-btn"
+                onClick={() => setConfirmNoCreditOpen(false)}
+              >
+                No
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
