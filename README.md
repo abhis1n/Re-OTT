@@ -2,21 +2,31 @@
 
 **Re-OTT: Recolor and reskin your OTT plugin in the browser.**
 
-> **Compatibility Note:** Re-OTT is **only for VST3** right now (`OTT.vst3`). Support for a VST2 version may be implemented later.
+> **Compatibility:** Works for **Xfer OTT v1.37 VST3 (Windows x64 `OTT.vst3`) only**. Other versions and VST2 are not supported right now (VST2 support may be added later).
 
-## Overview
+## What It Does
 
-Re-OTT reproduces the Xfer OTT (`OTT.vst3`) UI inside a React + Vite web application using the plugin's extracted sprite assets, embedded `Roboto Condensed Bold` font, layout coordinates, and vector drawing logic for knobs, band compression meters, and parameter readouts.
+- **Upload `OTT.vst3`** directly in your browser (all processing happens locally on your machine).
+- **Customize Colors (RGBA)** with live preview for Main Knobs, Band Meters, Screen Knobs, and UI text, including alpha transparency.
+- **Swap PNG Sprites** (`background.png`, `knob-ring.png`, `knob.png`) by uploading or dragging PNG files onto the Skin Assets slots.
+- **Download `.vst3`** compiles your color edits, PNG replacements, and optional Re-OTT header tag back into a ready-to-use `.vst3` file.
 
-## Development
+## Ownership & Disclaimer
+
+**OTT** (`OTT.vst3`), including its name, design, logos, and original artwork, is owned by **Xfer Records** and remains their property. Re-OTT is an independent, unofficial reskinning tool and is not affiliated with or endorsed by Xfer Records. You must supply your own copy of `OTT.vst3`.
+
+## Credits
+
+- **Xfer Records** — Creators and copyright owners of OTT ([xferrecords.com](https://www.xferrecords.com/))
+- **REA (Reverse Engineer Anything)** — Used to analyze `OTT.vst3` rendering, color offsets, and PE resource layout
+
+## Run Locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-### Scripts
-
-- `npm run dev` — Start the Vite development server
-- `npm run build` — Build the production bundle to `dist/`
+- `npm run dev` — Start the Vite dev server
+- `npm run build` — Build to `dist/`
 - `npm run lint` — Run Oxlint checks
