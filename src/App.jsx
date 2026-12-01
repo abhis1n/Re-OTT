@@ -213,6 +213,10 @@ export default function App() {
     setColors(COLORS);
   };
 
+  const handleImportColors = (updates) => {
+    setColors((prev) => ({ ...prev, ...updates }));
+  };
+
   const revokeVst3Sprites = () => {
     Object.keys(vst3SpritesRef.current).forEach((key) => {
       const entry = vst3SpritesRef.current[key];
@@ -658,11 +662,13 @@ export default function App() {
       <SkinPanel
         open={skinPanelOpen}
         skins={skins}
+        colors={colors}
         vst3Sprites={vst3Plugin?.sprites}
         vst3Name={vst3Plugin?.name}
         onUpload={handleSkinUpload}
         onReset={handleSkinReset}
         onResetAll={handleSkinResetAll}
+        onImportColors={handleImportColors}
         onClose={() => setSkinPanelOpen(false)}
       />
       </div>

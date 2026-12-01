@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { COLORS } from '../utils/ottPlugin';
+import { parseColorsJson, serializeColorsJson } from '../utils/colorUtils';
 import { buildStoreZip, downloadBinaryFile } from '../utils/zipBuilder';
 
 const SKIN_SLOTS = [
@@ -139,15 +141,21 @@ function SkinSlotCard({ slot, customSkin, vst3Sprite, vst3Name, onUpload, onRese
 export default function SkinPanel({
   open,
   skins,
+  colors,
   vst3Sprites,
   vst3Name,
   onUpload,
   onReset,
   onResetAll,
+  onImportColors,
   onClose,
 }) {
   const [zipBusy, setZipBusy] = useState(false);
   const [zipError, setZipError] = useState('');
+  const [jsonDragOver, setJsonDragOver] = useState(false);
+  const [jsonError, setJsonError] = useState('');
+  const [jsonStatus, setJsonStatus] = useState('');
+  const jsonInputRef = useRef(null);
 
   if (!open) return null;
 
@@ -174,6 +182,28 @@ export default function SkinPanel({
     } finally {
       setZipBusy(false);
     }
+  };
+
+  const handleImportJsonFile = async (file) => {
+    if (!file) return;
+    setJsonError('');
+    setJsonStatus('');
+    try {
+      const text = await file.text();
+      const updates = parseColorsJson(text, Object.keys(COLORS));
+      onImportColors(updates);
+      const count = Object.keys(updates).length;
+      setJsonStatus(`Imported ${file.name} (${count} colors)`);
+    } catch (err) {
+      setJsonError(err instanceof Error ? err.message : 'Failed to import colors JSON.');
+    }
+  };
+
+  const handleDownloadColorsJson = () => {
+    setJsonError('');
+    const jsonText = serializeColorsJson(colors, Object.keys(COLORS));
+    downloadBinaryFile(new TextEncoder().encode(jsonText), 're-ott-colors.json', 'application/json');
+    setJsonStatus('Downloaded re-ott-colors.json');
   };
 
   return (
@@ -217,7 +247,7 @@ export default function SkinPanel({
         )}
       </aside>
 
-      <div className="ott-default-sprites-box" aria-label="Download default sprites">
+      <div className="ott-right-card" aria-label="Download default sprites">
         <div className="ott-default-sprites-head">
           <div>
             <h3 className="ott-skin-panel-title">DEFAULT SPRITES</h3>
@@ -234,6 +264,61 @@ export default function SkinPanel({
           </button>
         </div>
         {zipError && <div className="ott-skin-error">{zipError}</div>}
+      </div>
+
+      <div
+        className={`ott-right-card ott-color-json-box ${jsonDragOver ? 'is-drag-over' : ''}`}
+        aria-label="Import or download Element Colors JSON"
+        onDragOver={(e) => {
+          e.preventDefault();
+          setJsonDragOver(true);
+        }}
+        onDragLeave={() => setJsonDragOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setJsonDragOver(false);
+          handleImportJsonFile(e.dataTransfer.files?.[0]);
+        }}
+      >
+        <div>
+          <h3 className="ott-skin-panel-title">COLOR PRESET</h3>
+          <p className="ott-skin-panel-sub">Import or download Element Colors (.json)</p>
+        </div>
+
+        <input
+          ref={jsonInputRef}
+          type="file"
+          accept=".json,application/json"
+          className="ott-skin-file-input"
+          aria-label="Import Element Colors JSON file"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            handleImportJsonFile(file);
+          }}
+        />
+
+        <div className="ott-json-actions">
+          <button
+            type="button"
+            className="ott-host-btn ott-skin-upload-btn"
+            aria-label="Import Element Colors JSON"
+            onClick={() => jsonInputRef.current?.click()}
+          >
+            Import .json
+          </button>
+          <button
+            type="button"
+            className="ott-host-btn"
+            aria-label="Download Element Colors JSON"
+            onClick={handleDownloadColorsJson}
+          >
+            Download .json
+          </button>
+        </div>
+
+        {jsonError && <div className="ott-skin-error">{jsonError}</div>}
+        {!jsonError && jsonStatus && <div className="ott-vst3-status">{jsonStatus}</div>}
       </div>
     </div>
   );

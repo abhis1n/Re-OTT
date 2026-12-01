@@ -54,3 +54,46 @@ export function hex8ToCss(value) {
   const alpha = Number((a / 255).toFixed(4));
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
+
+export function serializeColorsJson(colors, keys) {
+  const ordered = {};
+  for (const key of keys) {
+    if (colors[key] !== undefined) {
+      ordered[key] = parseHex8(colors[key]).hex8;
+    }
+  }
+  return `${JSON.stringify(ordered, null, 2)}\n`;
+}
+
+export function parseColorsJson(jsonText, validKeys) {
+  let parsed;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    throw new Error('Invalid JSON syntax in color preset file.');
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Color JSON must be an object mapping color keys to hex values.');
+  }
+
+  const source =
+    parsed.colors && typeof parsed.colors === 'object' && !Array.isArray(parsed.colors)
+      ? parsed.colors
+      : parsed;
+
+  const updates = {};
+  for (const key of validKeys) {
+    if (!(key in source)) continue;
+    const normalized = normalizeHex8(source[key]);
+    if (!normalized) {
+      throw new Error(`Invalid hex color for "${key}": expected #RRGGBB or #RRGGBBAA.`);
+    }
+    updates[key] = normalized;
+  }
+
+  if (Object.keys(updates).length === 0) {
+    throw new Error('No recognized Element Colors keys found in JSON.');
+  }
+
+  return updates;
+}
