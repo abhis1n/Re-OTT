@@ -20,10 +20,10 @@ export const COLORS = {
   knobShadowFar: '#0F10102C',
   knobShadowNear: '#0F1010BC',
   knobPointer: '#E6E7E9FF',
-  screenWedge: '#D0FFEB8A',
-  aboutOverlayBg: '#7F7F7FFF',
-  aboutOverlayShadow: '#000000FF',
-  aboutOverlayText: '#30BDFFFF',
+  screenKnob: '#D0FFEB8A',
+  resizeOverlayBg: '#7F7F7FFF',
+  resizeOverlayShadow: '#000000FF',
+  resizeOverlayText: '#30BDFFFF',
 };
 
 export const COLOR_SECTIONS = [
@@ -57,7 +57,7 @@ export const COLOR_SECTIONS = [
     label: 'Screen Knob',
     description: 'H / M / L notched inner circle fill',
     items: [
-      { key: 'screenWedge', label: 'Circle Fill', hint: 'Translucent notched body' },
+      { key: 'screenKnob', label: 'Circle Fill', hint: 'Translucent notched body' },
     ],
   },
   {
@@ -66,9 +66,9 @@ export const COLOR_SECTIONS = [
     description: 'Header text and resize overlay badge',
     items: [
       { key: 'titleText', label: 'Header / Title Text', hint: 'Top banner readout' },
-      { key: 'aboutOverlayText', label: 'Resize Badge Text', hint: 'Drag-resize text' },
-      { key: 'aboutOverlayBg', label: 'Resize Badge Fill', hint: 'Drag-resize background' },
-      { key: 'aboutOverlayShadow', label: 'Resize Badge Shadow', hint: 'Drag-resize drop shadow' },
+      { key: 'resizeOverlayText', label: 'Resize Badge Text', hint: 'Drag-resize text' },
+      { key: 'resizeOverlayBg', label: 'Resize Badge Fill', hint: 'Drag-resize background' },
+      { key: 'resizeOverlayShadow', label: 'Resize Badge Shadow', hint: 'Drag-resize drop shadow' },
     ],
   },
 ];

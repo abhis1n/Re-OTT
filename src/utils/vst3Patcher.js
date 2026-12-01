@@ -269,9 +269,9 @@ function locateColorTargets(bytes, pe) {
       knobPointer: mainKnobOff + 10,
       knobShadowFar: mainKnobOff + 20,
       knobShadowNear: mainKnobOff + 27,
-      screenWedge: screenKnobOff + 10,
+      screenKnob: screenKnobOff + 10,
       titleText: titleTextOff + 10,
-      aboutOverlayText: aboutTextOff + 12,
+      resizeOverlayText: aboutTextOff + 12,
       mainValueText: mainValueOff,
       bandGainText: bandGainOff,
       meterInactive: meterBaseOff,
@@ -386,8 +386,8 @@ export function inspectVst3Binary(arrayBuffer) {
   for (const [key, off] of Object.entries(targets.directOffsets)) {
     colors[key] = buildHex8(readRgbaHex(bytes, off).slice(0, 7), bytes[off + 3]);
   }
-  colors.aboutOverlayBg = readRgbaHex(bytes, targets.aboutBg.colorOff);
-  colors.aboutOverlayShadow = readRgbaHex(bytes, targets.aboutShadowOff);
+  colors.resizeOverlayBg = readRgbaHex(bytes, targets.aboutBg.colorOff);
+  colors.resizeOverlayShadow = readRgbaHex(bytes, targets.aboutShadowOff);
 
   const pngBytesBySlot = {};
   for (const leaf of leaves) {
@@ -602,10 +602,10 @@ export function compileVst3Binary(
   }
 
   // Replace AboutView fill via inline mov dword [rsp+0x30], imm32 when edited (avoids mutating global kGreyCColor)
-  const targetAboutBg = colors.aboutOverlayBg ?? COLORS.aboutOverlayBg;
+  const targetAboutBg = colors.resizeOverlayBg ?? COLORS.resizeOverlayBg;
   const aboutBgChanged =
     targets.aboutBg.patched ||
-    parseHex8(targetAboutBg).hex8 !== parseHex8(COLORS.aboutOverlayBg).hex8;
+    parseHex8(targetAboutBg).hex8 !== parseHex8(COLORS.resizeOverlayBg).hex8;
   if (aboutBgChanged) {
     const cOff = targets.aboutBg.codeOff;
     work[cOff] = 0xc7;
@@ -617,7 +617,7 @@ export function compileVst3Binary(
     work[cOff + 9] = 0x90;
   }
 
-  const targetAboutShadow = colors.aboutOverlayShadow ?? COLORS.aboutOverlayShadow;
+  const targetAboutShadow = colors.resizeOverlayShadow ?? COLORS.resizeOverlayShadow;
   if (parseHex8(targetAboutShadow).hex8 !== parseHex8(readRgbaHex(work, targets.aboutShadowOff)).hex8) {
     writeRgbaBytes(work, targets.aboutShadowOff, targetAboutShadow);
   }

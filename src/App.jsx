@@ -567,9 +567,9 @@ export default function App() {
             <div
               className="ott-resize-badge"
               style={{
-                background: hex8ToCss(colors.aboutOverlayBg),
-                color: hex8ToCss(colors.aboutOverlayText),
-                textShadow: `-2px -2px 0 ${hex8ToCss(colors.aboutOverlayShadow)}`,
+                background: hex8ToCss(colors.resizeOverlayBg),
+                color: hex8ToCss(colors.resizeOverlayText),
+                textShadow: `-2px -2px 0 ${hex8ToCss(colors.resizeOverlayShadow)}`,
               }}
             >
               <span>{`Scale to: ${(scale * 100).toFixed(1)}% (${scaledW}x${scaledH})`}</span>
