@@ -2,6 +2,8 @@
 
 **Re-OTT: Recolor and reskin your OTT plugin in the browser.**
 
+**Live App:** https://re-ott.vercel.app/
+
 > **Compatibility:** Works for **Xfer OTT v1.37 VST3 (Windows x64 `OTT.vst3`) only**. Other versions and VST2 are not supported right now (VST2 support may be added later).
 
 ## What It Does
